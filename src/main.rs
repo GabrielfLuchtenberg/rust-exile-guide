@@ -9,6 +9,7 @@ use eframe::egui;
 use rust_exile_guide::item_lang::{ItemLanguage, NameLists, TradeData};
 
 mod inspector;
+mod stash_prices;
 
 const SAMPLE: &str = include_str!("../assets/sample-item.txt");
 const NAMES: &str = include_str!("../assets/names-pt.json");

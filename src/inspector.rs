@@ -12,6 +12,8 @@ pub struct Inspector {
     input: String,
     item: Option<ParsedItem>,
     portuguese: bool,
+    stash_prices: crate::stash_prices::StashPrices,
+    show_stash_prices: bool,
 }
 
 impl Inspector {
@@ -31,6 +33,8 @@ impl Inspector {
             input: crate::SAMPLE.into(),
             item: None,
             portuguese: false,
+            stash_prices: crate::stash_prices::StashPrices::new(&cc.egui_ctx),
+            show_stash_prices: false,
         };
         app.parse();
         app
@@ -211,7 +215,10 @@ fn modifier_ui(ui: &mut egui::Ui, modifier: &ItemMod) {
 
 impl eframe::App for Inspector {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        if ui.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter)) {
+        self.stash_prices.overlay(ui.ctx());
+        if !self.show_stash_prices
+            && ui.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter))
+        {
             self.parse();
         }
         egui::Panel::top("toolbar")
@@ -223,12 +230,14 @@ impl eframe::App for Inspector {
             .show_inside(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("EXILE").size(17.0).strong().color(BRASS));
-                    ui.label(RichText::new("/ Item Inspector").size(17.0));
+                    ui.selectable_value(&mut self.show_stash_prices, false, "Item Inspector");
+                    ui.selectable_value(&mut self.show_stash_prices, true, "Stash prices");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui
-                            .button("Inspect")
-                            .on_hover_text("Inspect item · Ctrl/Cmd+Enter")
-                            .clicked()
+                        if !self.show_stash_prices
+                            && ui
+                                .button("Inspect")
+                                .on_hover_text("Inspect item · Ctrl/Cmd+Enter")
+                                .clicked()
                         {
                             self.parse();
                         }
@@ -242,7 +251,9 @@ impl eframe::App for Inspector {
                     .inner_margin(18),
             )
             .show_inside(ui, |ui| {
-                if ui.available_width() >= 660.0 {
+                if self.show_stash_prices {
+                    self.stash_prices.ui(ui);
+                } else if ui.available_width() >= 660.0 {
                     ui.columns(2, |columns| {
                         self.input_panel(&mut columns[0]);
                         self.results_panel(&mut columns[1]);
