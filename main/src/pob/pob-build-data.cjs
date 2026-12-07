@@ -1,12 +1,6 @@
 'use strict';
-/**
- * Reads the gem setups and passive trees of a Path of Building 2 build file (XML), for the gems and passive tree
- * overlays. Pure: no Electron, no file access, no other app module. Follows what PoB2 itself reads
- * (Classes/SkillsTab.lua LoadSkill, Classes/PassiveSpec.lua Load):
- *   <Skills activeSkillSet="1"><SkillSet id="1" title="..."><Skill enabled label slot><Gem nameSpec gemId skillId level quality enabled/>
- *   <Tree activeSpec="1"><Spec title treeVersion classId ascendClassId nodes="1,2,3">
- * Builds saved before skill sets existed keep their <Skill> straight under <Skills>: they become set 1.
- */
+// Gem setups and passive trees from a PoB2 build XML. Pure: no Electron or file access.
+// Builds older than skill sets keep <Skill> right under <Skills>; they become set 1.
 
 function decodeXml(val) {
   return String(val || '')
@@ -19,21 +13,18 @@ function decodeXml(val) {
     .replace(/&amp;/g, '&');
 }
 
-/** Attributes of one tag ("a="1" b='x'") as a plain object, decoded. */
 function attrsOf(text) {
   const out = {};
   for (const m of String(text || '').matchAll(/([A-Za-z_][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) out[m[1]] = decodeXml(m[2] ?? m[3] ?? '');
   return out;
 }
 
-/** Inside of the first <tag ...>...</tag> (or '' for a self-closed or missing tag) and its attributes. */
 function block(xml, tag) {
   const re = new RegExp(`<${tag}\\b([^>]*?)(\\/>|>([\\s\\S]*?)<\\/${tag}>)`);
   const m = re.exec(String(xml || ''));
   return m ? { attrs: attrsOf(m[1]), body: m[3] || '' } : null;
 }
 
-/** Every <tag ...>...</tag> or <tag .../> at any depth, in order. */
 function blocks(xml, tag) {
   const re = new RegExp(`<${tag}\\b([^>]*?)(\\/>|>([\\s\\S]*?)<\\/${tag}>)`, 'g');
   return [...String(xml || '').matchAll(re)].map((m) => ({ attrs: attrsOf(m[1]), body: m[3] || '' }));
@@ -69,11 +60,6 @@ function parseGroup(skill) {
   };
 }
 
-/**
- * Gem setups of the build.
- * @param {string} xml PoB2 build XML
- * @returns {{ id: number, title: string, active: boolean, groups: { label: string, enabled: boolean, slot: string, source: string, gems: { name: string, support: boolean, enabled: boolean, level: number | null, quality: number, gemId: string }[] }[] }[]}
- */
 function parseSkillSets(xml) {
   const skills = block(xml, 'Skills');
   if (!skills) return [];
@@ -88,11 +74,6 @@ function parseSkillSets(xml) {
   }));
 }
 
-/**
- * Passive trees of the build.
- * @param {string} xml PoB2 build XML
- * @returns {{ id: number, title: string, active: boolean, treeVersion: string, classId: number, ascendClassId: number, nodes: number[] }[]}
- */
 function parseTreeSpecs(xml) {
   const tree = block(xml, 'Tree');
   if (!tree) return [];
@@ -115,19 +96,16 @@ function parseTreeSpecs(xml) {
   });
 }
 
-/** Header of the build (<Build className ascendClassName level targetVersion>). */
 function parseBuildMeta(xml) {
   const b = block(xml, 'Build');
   const a = b ? b.attrs : {};
   return { className: a.className || '', ascendClassName: a.ascendClassName || '', level: numberOr(a.level, 0), targetVersion: a.targetVersion || '' };
 }
 
-/** True when the text is a PoB build file (PoE2 or the older root name). */
 function isPobXml(xml) {
   return /^\s*(?:<\?xml[\s\S]*?\?>\s*)?<PathOfBuilding2?\b/.test(String(xml || ''));
 }
 
-/** Everything the gems and passive tree overlays need from one build. */
 function parseBuildData(xml) {
   return { meta: parseBuildMeta(xml), skillSets: parseSkillSets(xml), treeSpecs: parseTreeSpecs(xml) };
 }

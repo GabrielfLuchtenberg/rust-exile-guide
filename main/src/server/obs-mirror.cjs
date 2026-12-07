@@ -1,11 +1,5 @@
 'use strict';
-/**
- * What OBS needs to show the Guide (server in obs-server.cjs).
- *
- * Every window of the app records its own page (rrweb: DOM, styles and every change) while OBS is connected and the
- * window is on screen; the OBS page replays it live at the same place and in the same stacking order. There is no list
- * of windows: any window that loads the app's own page shows up by itself, so a new screen needs nothing here.
- */
+// Each window records its own page (rrweb) and OBS replays it; any window loading the app's page shows up by itself.
 const os = require('node:os');
 const { app, BrowserWindow, screen, ipcMain } = require('electron');
 const { isKeyDown, windowZOrder } = require('../app/win32.cjs');
@@ -16,7 +10,6 @@ const { dlog } = require('../app/debug-log.cjs');
 const overlays = require('../windowing/overlays.cjs');
 const widgets = require('../windowing/widgets.cjs');
 
-/** How often OBS checks which windows are on screen and where. */
 const TICK_MS = 200;
 /** A window that was told to record but sent nothing yet is asked again (its page may not have been listening). */
 const ASK_AGAIN_MS = 1000;
@@ -24,7 +17,6 @@ const ASK_AGAIN_MS = 1000;
 const WIN11_CORNER = 8;
 const ROUNDED_WINDOWS = process.platform === 'win32' && Number(os.release().split('.')[2]) >= 22000;
 
-/** Turns the OBS server on/off according to Settings → Streaming (OBS). */
 function syncObsServer(prev) {
   const c = shared.config?.obs;
   const want = !!(c?.enabled && c?.key);
@@ -41,11 +33,7 @@ function syncObsServer(prev) {
 
 let obsTimer = null;
 
-/**
- * Per window (by id): its layer name in OBS, whether it is recording ("on"), whether its 1st full frame arrived ("got";
- * until then OBS keeps it hidden, no flash of an old screen), the last position sent and when it was last asked/pushed.
- * @type {Map<number, {name: string, on: boolean, got: boolean, sent: string, z: number, askedAt: number, pushAt: number}>}
- */
+// got: first full frame arrived (OBS keeps the layer hidden until then, no flash of an old screen).
 const recs = new Map();
 const hooked = new WeakSet();
 
@@ -58,7 +46,7 @@ function stateOf(win) {
   return st;
 }
 
-/** Only the app's own pages go to OBS: never a website (trade login), the splash or anything else. */
+// Never a website (trade login) or the splash.
 function isAppPage(win) {
   let u;
   try {
@@ -76,7 +64,7 @@ function isAppPage(win) {
   return u.protocol === dev.protocol && u.port === dev.port && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
 }
 
-/** HUD in OBS: whenever it is turned on, game open or not (author's rule). Only the player's "hide outside the campaign" still counts. */
+// HUD shows in OBS whenever it is on, game open or not.
 function hudWanted() {
   const h = shared.config?.hud || {};
   if (h.enabled === false) return false;
@@ -88,18 +76,12 @@ function widgetKind(win) {
   return '';
 }
 
-/**
- * Solid background of a window: only the app has one; every other window is transparent over the game and its page
- * paints what it needs. (Electron reports a transparent window as "#000000", so the color alone cannot tell.)
- */
+// Electron reports a transparent window as "#000000", so the color alone cannot tell.
 function solidBackground(win) {
   return win === shared.mainWin ? String(win.getBackgroundColor() || '') : '';
 }
 
-/**
- * Where a window is in OBS, or null when OBS does not show it. HUD, timer and notes show whenever they are on (even
- * hidden on screen); every other window shows exactly while it is on screen; the app left behind the game does not.
- */
+// HUD, timer and notes show whenever on; other windows only while on screen.
 function obsPlace(win) {
   if (!win || win.isDestroyed() || !isAppPage(win)) return null;
   const kind = widgetKind(win);
@@ -113,17 +95,13 @@ function obsPlace(win) {
   return { bounds: win.getBounds(), round, bg: solidBackground(win) };
 }
 
-/**
- * The app left open behind the game: Windows still calls it visible, but the player does not see it, so OBS must not
- * draw it over the game. Behind = game in front and the app on the monitor the player is playing on (where the mouse is).
- */
+// Windows still calls it visible, but it sits behind the game on the player's monitor.
 function behindGame(win) {
   if (!shared.lastFg?.poeFocused || shared.overGame) return false;
   const appDisplay = screen.getDisplayMatching(win.getBounds()).id;
   return appDisplay === screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).id;
 }
 
-/** Sends one window's position, size and order to OBS (only when they changed). */
 function sendLayer(st, { bounds: b, round, bg }, z, d) {
   const rect = { x: b.x - d.x, y: b.y - d.y, w: b.width, h: b.height };
   const key = JSON.stringify(rect) + '|' + z + '|' + round + '|' + bg;
@@ -133,7 +111,7 @@ function sendLayer(st, { bounds: b, round, bg }, z, d) {
   st.sent = key;
 }
 
-/** Window being dragged/resized: OBS follows the position right away (~60 times a second), not every 200 ms. */
+// Dragged/resized window: OBS follows at ~60 fps, not every 200 ms.
 function obsPushWindow(win) {
   if (!shared.obs?.running || !shared.obs.hasClients || win.isDestroyed()) return;
   const st = recs.get(win.id);
@@ -145,7 +123,6 @@ function obsPushWindow(win) {
   sendLayer(st, place, st.z, screen.getPrimaryDisplay().bounds);
 }
 
-/** Follows every window of the app on its own: moving, resizing, showing and reloading its page. */
 function hook(win) {
   if (hooked.has(win)) return;
   hooked.add(win);
@@ -160,7 +137,7 @@ function hook(win) {
   });
 }
 
-/** Windows cursor over the mirrored app: real mouse position (not the recorded one), sent only while the app is open. */
+// Real mouse position (not the recorded one), only while the app is open.
 let obsCursorTimer = null;
 
 let obsCursorLast = '';
@@ -189,7 +166,6 @@ function obsCursor(on) {
   }
 }
 
-/** Turns a window's recording on/off; while on and nothing arrived yet, asks again now and then. */
 function setRec(win, st, on) {
   const now = Date.now();
   if (st.on === on) {
@@ -208,7 +184,7 @@ function setRec(win, st, on) {
 }
 
 function startObs() {
-  // OBS Browser Source: local server on 127.0.0.1 only, off by default.
+  // Local server on 127.0.0.1 only, off by default.
   shared.obs = new ObsServer(() => shared.config, dlog);
   shared.obs.rendererDir = RENDERER_DIR;
   // New OBS client: every recording window sends a full frame of its page (later events are only changes).
@@ -231,7 +207,6 @@ function stopObsMirror() {
   obsTimer = null;
 }
 
-/** OBS layer order: the real stacking order of the windows on screen; without it, the app below and the rest above. */
 function layerOrder(wins) {
   const rank = windowZOrder(wins.map((w) => w.getNativeWindowHandle()));
   return wins.map((w, i) => {
@@ -240,7 +215,6 @@ function layerOrder(wins) {
   });
 }
 
-/** Only position, size, order and visibility: each window sends its own content (recorded page). */
 function obsMirrorTick() {
   if (!shared.obs?.running) return;
   try {
@@ -264,7 +238,6 @@ function obsMirrorTick() {
       }
       if (connected) sendLayer(st, place, order[i], d);
     });
-    // Closed windows (menus and popups are created on demand): their layer goes away in OBS too.
     for (const [id, st] of recs) {
       if (seen.has(id)) continue;
       shared.obs.removeLayer(st.name);
@@ -282,7 +255,6 @@ function registerObsIpc() {
     const st = win && recs.get(win.id);
     if (!st?.on) return;
     shared.obs.publishApp(st.name, String(payload.base || ''), payload.event);
-    // First full frame of this recording: the layer may show now.
     if (payload.event?.type === 2 && !st.got) {
       st.got = true;
       obsMirrorTick();

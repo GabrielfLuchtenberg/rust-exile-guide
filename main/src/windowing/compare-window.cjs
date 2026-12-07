@@ -1,7 +1,4 @@
 'use strict';
-/**
- * PoB2 item comparison overlay window: open, position, evaluate with the PoB2 engine, and close.
- */
 const { BrowserWindow, screen, ipcMain } = require('electron');
 const { foregroundInfo, copyItemForPrice, copyDeadline, COPY_WAIT_MS, isKeyDown } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
@@ -12,6 +9,11 @@ const { compareWidth, compareZoom, applyZoom } = require('./zoom.cjs');
 const clipboardWatch = require('../shortcuts/clipboard-watch.cjs');
 const itemWindow = require('./item-window.cjs');
 const overlays = require('./overlays.cjs');
+const { isPtItem } = require('../app/item-text.cjs');
+
+// The first Portuguese item downloads the trade lists used for the translation.
+const TRANSLATE_WAIT_MS = 20000;
+const MAX_ITEM_TEXT = 20000;
 
 const compareState = {
   visible: false,
@@ -19,21 +21,20 @@ const compareState = {
   engaged: false,
   anchor: { x: 0, y: 0 },
   shownAt: 0,
-  /** When the result was sent; later size changes come from the player (full comparison) and keep the card in place. */
+  // Later size changes come from the player (full comparison) and keep the card in place.
   readyAt: 0,
   height: 360,
   pending: null,
   lastKey: 0,
   seq: 0,
   lastPayload: null,
-  /** Where the player dragged the card to: it stays there (only the height changes) until the next item. */
   moved: null,
+  translateWait: null,
 };
 
 let compareWatch = null;
 let comparePoll = null;
 let compareClickWasDown = false;
-/** Dragging the card by the top bar: it follows the cursor until the button is released. */
 let compareDragTimer = null;
 
 function createCompareWindow() {
@@ -58,7 +59,7 @@ function createCompareWindow() {
   shared.compareWin.on('closed', () => (shared.compareWin = null));
 }
 
-/** keepTop: the card is already on screen and only changed height (e.g. full comparison opened), so it grows in place. */
+// keepTop: already on screen and only the height changed, so it grows in place.
 function placeCompareWindow(keepTop = false) {
   if (!shared.compareWin || shared.compareWin.isDestroyed()) return;
   const c = compareState.anchor;
@@ -103,7 +104,6 @@ function emitCompareState(payload) {
   overlays.send(shared.compareWin, 'compare:state', payload);
 }
 
-/** Opens the card at the cursor in its "loading" state. Returns false when the window could not be made ready. */
 async function openCompareCard() {
   if (!shared.compareWin || shared.compareWin.isDestroyed()) createCompareWindow();
   if (!shared.compareWin.__ready) {
@@ -121,7 +121,6 @@ async function openCompareCard() {
   return true;
 }
 
-/** Runs the PoB2 engine on the copied item with the active build profile. */
 function evaluateWithProfile(text, prof) {
   if (!shared.pobWorker) {
     return { ok: false, error: tr('O Path of Building ainda não abriu.', 'Path of Building has not started yet.'), code: 'WORKER_UNHEALTHY' };
@@ -134,6 +133,21 @@ function evaluateWithProfile(text, prof) {
     itemSet: prof.itemSetId || '',
     treeSet: prof.treeSetId || '',
     loadout: prof.loadoutId || '',
+  });
+}
+
+// PoB2 only reads English: the card window translates the copy and sends it back.
+function askTranslation(seq, emit) {
+  compareState.translateWait?.finish(null);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => finish(null), TRANSLATE_WAIT_MS);
+    function finish(text) {
+      clearTimeout(timer);
+      if (compareState.translateWait?.seq === seq) compareState.translateWait = null;
+      resolve(text);
+    }
+    compareState.translateWait = { seq, finish };
+    emit({ status: 'loading', translate: true });
   });
 }
 
@@ -150,7 +164,16 @@ async function showCompare(text) {
   startCompareWatch();
 
   if (!prof?.xmlPath) return emit({ status: 'no-build', profileName: '', context: 'MAP' });
-  const res = await evaluateWithProfile(text, prof);
+  let evalText = text;
+  if (isPtItem(text)) {
+    const translated = await askTranslation(mySeq, emit);
+    if (compareState.seq !== mySeq || !compareState.visible) return;
+    if (!translated) {
+      return emit({ status: 'error', code: 'TRANSLATION_FAILED', error: tr('Não deu para traduzir o item.', 'Could not translate the item.') });
+    }
+    evalText = translated;
+  }
+  const res = await evaluateWithProfile(evalText, prof);
   if (compareState.seq !== mySeq || !compareState.visible) return;
   compareState.readyAt = Date.now();
   if (res.ok) emit({ status: 'ready', data: res.data });
@@ -163,7 +186,7 @@ function endCompareDrag() {
   compareDragTimer = null;
 }
 
-/** Same drag as the price window: follows the cursor; a plain click (no movement) does not move the card. */
+// A plain click (no movement) does not move the card.
 function startCompareDrag() {
   if (!shared.compareWin || shared.compareWin.isDestroyed() || !compareState.visible) return;
   endCompareDrag();
@@ -242,9 +265,7 @@ function compareTick() {
 
 function startCompareCheck() {
   const now = Date.now();
-  // Auto-repeat is ignored; a new press while still waiting for the item copies again and restarts the wait (like
-  // Exiled Exchange 2), so pressing again after a missed copy works right away.
-  // Logged so a "nothing happened" report can be told apart from a key that never reached the app.
+  // A new press while still waiting copies again and restarts the wait, so pressing again after a missed copy works.
   if (now - compareState.lastKey < 350) {
     dlog('comparar: tecla ignorada', { motivo: 'repetida' });
     return;
@@ -258,14 +279,13 @@ function startCompareCheck() {
   }
   const accel = shared.config?.hotkeys?.pobCompare || 'Ctrl+Shift+C';
   compareState.pending = { since: now, until: now + COPY_WAIT_MS };
-  // Same single Ctrl+Alt+C the price check sends (one key from the player = one action).
+  // One key from the player = one Ctrl+Alt+C.
   copyItemForPrice(accel);
   if (comparePoll) clearInterval(comparePoll);
   comparePoll = setInterval(() => {
-    // Keys still held (slow Ctrl → Shift → C): the game may only copy when they are let go, so the wait goes on.
+    // Keys still held: the game may only copy when they are let go, so the wait goes on.
     if (compareState.pending) compareState.pending = { ...compareState.pending, until: copyDeadline(compareState.pending, accel) };
     if (!compareState.pending || Date.now() > compareState.pending.until) {
-      // The game did not answer the item copy in time (no item under the cursor, or the keys did not reach it).
       if (compareState.pending) dlog('comparar: o jogo não copiou o item a tempo');
       clearInterval(comparePoll);
       comparePoll = null;
@@ -288,6 +308,11 @@ function registerCompareIpc() {
     compareState.pinned = !!pinned;
     if (compareState.lastPayload) emitCompareState({ ...compareState.lastPayload, pinned: compareState.pinned });
   });
+  ipcMain.on('compare:translated', (e, seq, text) => {
+    const wait = compareState.translateWait;
+    if (!wait || wait.seq !== seq || e.sender !== shared.compareWin?.webContents) return;
+    wait.finish(typeof text === 'string' && text.trim() && text.length <= MAX_ITEM_TEXT ? text : null);
+  });
   ipcMain.on('compare:open-from-item', (_e, text) => void showCompare(String(text ?? '')));
 }
 
@@ -303,6 +328,10 @@ function compareRequested() {
   return !!compareState.pending && Date.now() < compareState.pending.until;
 }
 
+function compareRequestAge() {
+  return compareRequested() ? Date.now() - compareState.pending.since : -1;
+}
+
 function takePendingCompare() {
   const pend = compareState.pending;
   compareState.pending = null;
@@ -313,6 +342,7 @@ Object.assign(exports, {
   isCompareVisible,
   hasPendingCompare,
   compareRequested,
+  compareRequestAge,
   takePendingCompare,
   showCompare,
   startCompareCheck,

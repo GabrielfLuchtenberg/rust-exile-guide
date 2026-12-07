@@ -1,17 +1,14 @@
 import { Injectable, signal } from '@angular/core';
 import { bridge } from '../../background/bridge';
 
-/** Trade site data (English), downloaded by the main process and kept on disk for 12 h. */
+// Downloaded by the main process and kept on disk for 12 h.
 interface RawStat {
   id: string;
   text: string;
   type: string;
-  /** Modifiers with a list of options (e.g. the anoint "Allocates #"). */
   option?: { options?: { id: number | string; text: string }[] };
 }
 
-/** Rune, soul core or idol and the effect it gives on each equipment type (Exiled Exchange 2 data, MIT). */
-/** Oils (distilled emotions) of an anoint, by the index used in `map`. */
 export interface AnointData {
   oils: { id: string; en: string; pt: string; icon: string }[];
   map: Record<string, number[]>;
@@ -49,11 +46,11 @@ export interface StaticEntry {
   id: string;
   text: string;
   image: string;
-  /** Trade group; it is also the poe.ninja type (Currency, Fragments...). */
+  // Also the poe.ninja type (Currency, Fragments...).
   group: string;
 }
 
-/** Normalizes a modifier text: numbers become "#", without a leading "+". Same for the item and for the site. */
+// Same for the item and the site.
 export function normalizeStat(text: string): { key: string; values: number[] } {
   const values: number[] = [];
   const t = text
@@ -77,7 +74,6 @@ export class PriceDataService {
   readonly loaded = signal(false);
   private statByKey = new Map<string, Map<string, { id: string; text: string }>>();
   private staticByText = new Map<string, StaticEntry>();
-  /** Global id → id of the same modifier marked "(Local)" on the site (weapon and armour versions), same type. */
   private localById = new Map<string, string>();
   private staticById = new Map<string, StaticEntry>();
   private optionStats: OptionStat[] = [];
@@ -87,7 +83,6 @@ export class PriceDataService {
   private anointData: Promise<AnointData> | undefined;
   private loading: Promise<string | null> | null = null;
 
-  /** Loads once; returns the error message (or null). */
   load(): Promise<string | null> {
     if (this.loaded()) return Promise.resolve(null);
     this.loading ??= this.doLoad().finally(() => (this.loading = null));
@@ -138,7 +133,6 @@ export class PriceDataService {
     return null;
   }
 
-  /** Site id for a normalized text, preferring the types in the given order. */
   statId(key: string, types: string[]): { id: string; text: string; type: string } | null {
     // The site has "Has # Charm Slot" in singular; the item has "Has 2 Charm Slots": if not found, tries with each word in singular.
     const words = key.split(' ');
@@ -157,12 +151,11 @@ export class PriceDataService {
     return null;
   }
 
-  /** Id of the "(Local)" version of a modifier (the item text never says "Local"), or undefined. */
+  // The item text never says "Local".
   localOf(id: string): string | undefined {
     return this.localById.get(id);
   }
 
-  /** Modifier with an option (anoint "Allocates X"): returns the site id and the chosen option. */
   optionStat(line: string, types: string[]): { id: string; type: string; option: number | string } | null {
     const t = line.toLowerCase().replace(/\s*\((?:passive|notable)[^)]*\)\s*$/, '').trim();
     for (const o of this.optionStats) {
@@ -174,17 +167,14 @@ export class PriceDataService {
     return null;
   }
 
-  /** The trade site knows this base (any item it sells, even without a category of its own in the app). */
   hasType(base: string): boolean {
     return this.baseTypes.has(base.toLowerCase());
   }
 
-  /** Possible uniques for a base (resolver of unidentified items). */
   uniquesOf(base: string): string[] {
     return this.uniqueByBase.get(base.toLowerCase()) ?? [];
   }
 
-  /** Runes, soul cores and idols (loaded only when the rune editor opens). */
   augments(): Promise<Augment[]> {
     // A failed load is not kept: the next call tries again (otherwise runes stayed unknown until the app restarted).
     this.augmentList ??= fetch('data/augments.json')
@@ -196,7 +186,6 @@ export class PriceDataService {
     return this.augmentList;
   }
 
-  /** Anoints ("Allocates X" → 3 oils in the right order); loaded once, only when an anointed item shows up. */
   anoints(): Promise<AnointData> {
     this.anointData ??= fetch('data/anoints.json')
       .then((r) => (r.ok ? (r.json() as Promise<AnointData>) : Promise.reject(new Error(String(r.status)))))

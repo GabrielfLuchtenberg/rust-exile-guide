@@ -4,13 +4,9 @@ const path = require('node:path');
 const { app } = require('electron');
 const fs = require('node:fs');
 
-/* Diagnostic log (userData/debug.log), to investigate reported problems. */
 let debugFile = null;
 
-/**
- * The player sends this file for support: the Windows user folder (which holds the account name) becomes "~",
- * in any spelling it may take in a line (backslashes, forward slashes or JSON-escaped backslashes), any letter case.
- */
+// Sent for support: the Windows user folder (holds the account name) becomes "~" in every spelling.
 let homePatterns = null;
 function scrubPersonal(line) {
   if (!homePatterns) {

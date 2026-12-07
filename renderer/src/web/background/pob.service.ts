@@ -15,17 +15,14 @@ import {
 } from './bridge';
 import { ConfigService } from './config.service';
 import { I18n } from '../i18n/i18n';
+import { ItemLangService } from '../item-check/item-lang.service';
 import type { PobBuildProfile, PobContext } from './models';
 
-/**
- * Manages integration with Path of Building 2 (local engine process):
- * PoB2 directory discovery, build profiles separate from Map profiles,
- * XML/Base64/pobb.in import, and preset switching (Item Set, Tree Set, Map/Boss).
- */
 @Injectable({ providedIn: 'root' })
 export class PobService implements OnDestroy {
   private cfg = inject(ConfigService);
   private i18n = inject(I18n);
+  private lang = inject(ItemLangService);
   private unsubStatus: (() => void) | null = null;
 
   readonly workerStatus = signal<PobWorkerStatus>({
@@ -43,7 +40,6 @@ export class PobService implements OnDestroy {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly errorCode = signal('');
-  /** Technical text of the last error (for the tooltip and bug reports); the screen shows a plain message. */
   readonly errorDetail = signal('');
 
   readonly pobConfig = computed(() => this.cfg.config().pob);
@@ -75,7 +71,7 @@ export class PobService implements OnDestroy {
     this.errorDetail.set('');
   }
 
-  /** Item sent by "Find upgrade" on the item card; the upgrade search picks it up and clears it. */
+  // Picked up and cleared by the upgrade search.
   readonly pendingTradeItem = signal<{ raw: string; at: number } | null>(null);
 
   requestTradeUpgradeFromItem(raw: string, at = Date.now()): void {
@@ -86,7 +82,6 @@ export class PobService implements OnDestroy {
     this.pendingTradeItem.set(null);
   }
 
-  /** Shows a plain message for the error (never the engine's technical text); `kind` picks the fallback. */
   private setErr(res: { error?: string; code?: string }, kind: 'import' | 'item' | 'build' = 'build'): void {
     const code = String(res.code || '');
     const key = ERROR_KEYS[code] ?? (kind === 'import' ? 'pob.err.import' : kind === 'item' ? 'pob.err.item' : 'pob.err.generic');
@@ -140,7 +135,6 @@ export class PobService implements OnDestroy {
       }
       this.validation.set(res.data);
       if (!res.data.valid) {
-        // Plain message on screen; the engine's technical text (missing files) stays in the tooltip.
         this.error.set(this.i18n.t('pob.err.path'));
         this.errorCode.set(res.data.code || 'POB_PATH_INVALID');
         this.errorDetail.set(res.data.message || '');
@@ -199,7 +193,6 @@ export class PobService implements OnDestroy {
     return profile;
   }
 
-  /** "Pathfinder · Nv. 98": ascendancy (or class) and level, with the level word in the app language. */
   private defaultName(meta?: { className?: string; ascendClassName?: string; level?: string }): string {
     const asc = meta?.ascendClassName && meta.ascendClassName.toLowerCase() !== 'none' ? meta.ascendClassName : meta?.className;
     return [asc, meta?.level ? `${this.i18n.t('level.char')} ${meta.level}` : ''].filter(Boolean).join(' · ');
@@ -281,6 +274,8 @@ export class PobService implements OnDestroy {
     }
   }
 
+  private loadSeq = 0;
+
   async loadActiveProfile(): Promise<boolean> {
     if (!bridge.isElectron) return false;
     const prof = this.activeProfile();
@@ -291,6 +286,7 @@ export class PobService implements OnDestroy {
     }
     this.busy.set(true);
     this.clearError();
+    const seq = ++this.loadSeq;
     try {
       const res = await bridge.pob.loadBuild({
         pobPath: this.pobConfig().pobPath || undefined,
@@ -300,6 +296,8 @@ export class PobService implements OnDestroy {
         treeSet: prof.treeSetId || '',
         loadout: prof.loadoutId || '',
       });
+      // A build chosen meanwhile has its own load: this older answer is dropped.
+      if (seq !== this.loadSeq) return false;
       if (!res.ok) {
         this.setErr(res);
         return false;
@@ -308,7 +306,7 @@ export class PobService implements OnDestroy {
       this.presets.set(res.data.presets);
       return true;
     } finally {
-      this.busy.set(false);
+      if (seq === this.loadSeq) this.busy.set(false);
     }
   }
 
@@ -365,8 +363,15 @@ export class PobService implements OnDestroy {
     this.busy.set(true);
     this.clearError();
     try {
+      // PoB2 only reads English.
+      const langErr = this.lang.isPt(itemRaw) ? await this.lang.load() : null;
+      if (langErr) {
+        const fail = { ok: false as const, error: langErr, code: 'TRANSLATION_FAILED' };
+        this.setErr(fail, 'item');
+        return fail;
+      }
       const res = await bridge.pob.evaluate({
-        itemRaw,
+        itemRaw: this.lang.translate(itemRaw),
         buildPath: prof.xmlPath,
         pobPath: this.pobConfig().pobPath || undefined,
         context: prof.context || 'MAP',
@@ -381,41 +386,34 @@ export class PobService implements OnDestroy {
     }
   }
 
-  /*
-   * Shared data for the gems, passive tree and anoints features. These calls do not touch the Upgrader's busy/error
-   * signals: each feature shows its own message (pob2MissingText() when PoB2 is not installed).
-   */
+  // These calls do not touch the Upgrader's busy/error signals: each feature shows its own message.
 
-  /** Gem setups and passive trees of a saved build (missing id = active build). */
+  // Missing id = active build.
   buildData(profileId?: string): Promise<PobReply<PobBuildData>> {
     return bridge.pob.buildData(profileId);
   }
 
-  /** Passive tree of the player's PoB2 (missing version = newest). */
   pob2Tree(version?: string): Promise<PobReply<Pob2Tree>> {
     return bridge.pob2.tree(version);
   }
 
-  /** Anoint recipes from the player's PoB2 (newest tree). */
   anointRecipes(): Promise<PobReply<{ version: string; recipes: AnointRecipe[] }>> {
     return bridge.pob2.anoints();
   }
 
-  /** Gems from the player's PoB2, by English name. */
   gemsInfo(): Promise<PobReply<Record<string, Pob2GemInfo>>> {
     return bridge.pob2.gems();
   }
 
-  /** Friendly message for a failed shared-data call (PoB2 missing, no build, unreadable file). */
   pob2ErrorText(res: { code?: string }): string {
     const key = { POB2_MISSING: 'pob2.missing', NO_BUILD: 'pob2.noBuild', APP_ONLY: 'pob2.appOnly' }[String(res.code || '')] ?? 'pob2.readFailed';
     return this.i18n.t(key);
   }
 }
 
-/** Error code of the PoB2 engine → plain message shown on screen. */
 const ERROR_KEYS: Record<string, string> = {
   UNSUPPORTED_GAME_LANGUAGE: 'pob.err.lang',
+  TRANSLATION_FAILED: 'pob.err.translate',
   ITEM_PARSE_FAILED: 'pob.err.item',
   ITEM_UNSUPPORTED: 'pob.err.item',
   ITEM_INCOMPATIBLE: 'pob.err.slot',

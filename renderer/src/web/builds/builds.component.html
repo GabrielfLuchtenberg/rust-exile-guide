@@ -1,6 +1,5 @@
 <div class="builds-body">
   @if (!build()) {
-    <!-- ===================== Library ===================== -->
     <app-page-head [tabs]="classTabs()" [active]="onlyFavs() ? 'fav' : cls() || 'all'" (select)="selectTab($event)">
       <input class="head-search" type="search" [value]="query()" (input)="query.set($any($event.target).value)" [placeholder]="'builds.search' | t" />
     </app-page-head>
@@ -75,7 +74,6 @@
       }
     </div>
   } @else {
-    <!-- ===================== Details ===================== -->
     @let b = build()!;
     @let c = svc.creator(b.creator);
     <div class="rtop">

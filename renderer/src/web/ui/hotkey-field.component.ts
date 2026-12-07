@@ -6,10 +6,9 @@ import { singleKeyName } from './key-label';
 
 export type HotkeyName = keyof AppConfig['hotkeys'];
 
-/**
- * Hotkey field: click and press the key; Esc, Backspace or Delete clear it. Saves into hotkeys.<name>.
- * `single`: a key read inside an open overlay (one key, no Ctrl/Alt/Shift, saved as Windows names it, e.g. "Q", "=", "Up"; see singleKeyName).
- */
+// `single`: a key read inside an open overlay (one key, no modifiers, saved as Windows names it; see singleKeyName).
+const RESERVED = new Set(['Ctrl+Alt+C', 'Ctrl+C', 'Ctrl+V', 'Ctrl+F', 'Ctrl+A']);
+
 @Component({
   selector: 'app-hotkey-field',
   imports: [TPipe],
@@ -42,7 +41,6 @@ export class HotkeyFieldComponent {
   readonly single = input(false);
   protected readonly value = computed(() => this.cfg.config().hotkeys[this.name()]);
 
-  /** Converts the pressed key into an Electron "accelerator". */
   protected capture(ev: KeyboardEvent): void {
     if (ev.key === 'Tab') return; // Tab / Shift+Tab move between fields (never captured)
     ev.preventDefault();
@@ -76,6 +74,9 @@ export class HotkeyFieldComponent {
     const mods = [ev.ctrlKey && 'Ctrl', ev.altKey && 'Alt', ev.shiftKey && 'Shift'].filter(Boolean);
     const isF = /^F\d{1,2}$/.test(key);
     if (!mods.length && !isF && !/^(PageUp|PageDown|Home|End|Insert)$/.test(key)) return; // requires a modifier for common keys
-    this.cfg.patch('hotkeys', { [name]: [...mods, key].join('+') } as never);
+    const combo = [...mods, key].join('+');
+    // Shift+letter would eat capitals in chat; the others are the keys the app itself sends to the game.
+    if ((mods.length === 1 && mods[0] === 'Shift' && key.length === 1) || RESERVED.has(combo)) return;
+    this.cfg.patch('hotkeys', { [name]: combo } as never);
   }
 }

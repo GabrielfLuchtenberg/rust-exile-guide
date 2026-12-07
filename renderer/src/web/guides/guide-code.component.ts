@@ -1,4 +1,3 @@
-// Block: search string ready to copy.
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { bridge } from '../background/bridge';
 import { DataService } from '../background/data.service';
@@ -20,7 +19,7 @@ export class GuideCodeComponent {
   protected readonly state = inject(GuidesState);
   @Input({ required: true }) b!: Extract<GuideBlock, { t: 'code' }>;
 
-  /** Example search in the game language (the search compares with the client text); null = does not exist in Portuguese yet. */
+  // The search compares with the client text; null = does not exist in Portuguese yet.
   protected patt(b: { pattern: string; patternPt?: string }): string | null {
     if (this.game.namesMode() !== 'pt' || b.patternPt === undefined) return b.pattern;
     return b.patternPt || null;

@@ -1,4 +1,3 @@
-// Item column: the item, the material in hand, actions, reveal and history.
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { bridge } from '../background/bridge';
 import { I18n, TPipe } from '../i18n/i18n';
@@ -25,7 +24,6 @@ export class CraftItemComponent {
     this.state.repeat.set(Math.max(1, Math.min(500, Math.round(Number(v)) || 1)));
   }
 
-  /** Copies the item in the game text format (paste into other tools). */
   protected async copyItem(): Promise<void> {
     const v = this.state.view();
     const it = this.state.item();

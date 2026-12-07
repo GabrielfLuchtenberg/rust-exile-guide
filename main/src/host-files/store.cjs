@@ -1,19 +1,8 @@
 'use strict';
-/**
- * Simple JSON persistence inside the user data folder.
- *
- * Protects the player's data: a file that cannot be read is kept aside (name.corrupt-<time>.json) and the last good copy
- * (name.bak.json) is used instead; a write that fails is reported through onProblem instead of being lost silently.
- */
 const fs = require('node:fs');
 const path = require('node:path');
 
 class JsonStore {
-  /**
-   * @param {string} dir
-   * @param {string} name
-   * @param {(problem: { kind: 'corrupt' | 'write', file: string, restored?: boolean, error?: string }) => void} [onProblem]
-   */
   constructor(dir, name, onProblem) {
     this.file = path.join(dir, name + '.json');
     this.backup = path.join(dir, name + '.bak.json');
@@ -54,7 +43,7 @@ class JsonStore {
     }
   }
 
-  /** @returns {boolean} false when the data could not be saved (disk full, file locked, no permission). */
+  // false when the data could not be saved.
   write(data) {
     const tmp = this.file + '.tmp';
     try {

@@ -1,4 +1,3 @@
-// Create, right column: modifier groups with icons, movement speed and levels.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TPipe } from '../i18n/i18n';
@@ -20,7 +19,6 @@ export class RegexVendorModsComponent {
   protected readonly moveOptions = [0, 10, 15, 20, 25, 30];
   protected readonly icon = GROUP_ICON;
 
-  /** Middle column groups already filtered by the search (name in any language). */
   protected readonly modsFiltered = computed(() => {
     const q = this.state.modQuery().trim().toLowerCase();
     const groups = ['damage', 'defmods', 'res', 'speed', 'skills', 'attr', 'other', 'rarity', 'defence', 'props']
@@ -36,7 +34,6 @@ export class RegexVendorModsComponent {
     return g.options.length > 0 && g.options.every((o) => this.state.isOn(g.id, o.id));
   }
 
-  /** Checks all options of the group (or unchecks them, if they are all checked already). */
   protected toggleAll(g: VendorGroup): void {
     const on = !this.allOn(g);
     this.state.options.update((s) => {
@@ -46,10 +43,7 @@ export class RegexVendorModsComponent {
     });
   }
 
-  /**
-   * Context: with certain equipment chosen, the most useful modifiers get highlighted.
-   * Nothing is hidden or reordered.
-   */
+  // Nothing is hidden or reordered.
   private readonly ctx = computed(() => {
     const cls = this.state.classes();
     const spell = ['wands', 'sceptres', 'staves', 'foci'].some((c) => cls.has(c));

@@ -1,4 +1,3 @@
-// Name of the checked item, colored by rarity.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TPipe } from '../../i18n/i18n';
 import { GamePipe } from '../game-text.service';
@@ -18,7 +17,7 @@ export class ItemTitleComponent {
 
   protected readonly rarityClass = computed(() => 'r-' + (this.state.plan()?.rarity || 'normal').toLowerCase());
 
-  /** Small item icon in the title: comes from the first listing already loaded (no extra request). Only when the search is for the same base. */
+  // From the first listing already loaded (no extra request), only when the search is for the same base.
   protected readonly headIcon = computed(() => {
     const p = this.state.plan();
     if (!p || p.mode !== 'search') return '';
@@ -26,7 +25,7 @@ export class ItemTitleComponent {
     return this.svc.listings().find((r) => r.tip?.icon)?.tip?.icon ?? '';
   });
 
-  /** Title on a single line: rares and magics show only the base (the random name does not help the price); uniques and the rest keep the name. */
+  // Rares and magics show only the base (the random name does not help the price).
   protected headTitle(): string {
     const p = this.state.plan();
     if (!p) return '';

@@ -1,4 +1,3 @@
-// Upgrader PoB2 tab: header, the three pages (My builds, Compare item, Find upgrades) and the active build bar on top of them.
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -42,7 +41,6 @@ export class PobBuildsComponent implements OnInit {
   protected readonly importCode = signal('');
   protected readonly editingId = signal('');
   protected readonly editingName = signal('');
-  /** Listing sent from "Test" in Find upgrades to Compare item. */
   protected readonly incoming = signal<{ raw: string; at: number } | null>(null);
 
   constructor() {
@@ -52,7 +50,6 @@ export class PobBuildsComponent implements OnInit {
         const sub = p.get('sub');
         if (VIEWS.some((v) => v.id === sub)) this.view.set(sub as View);
       });
-    // "Find upgrade" on the item card always opens the search.
     effect(() => {
       if (this.pob.pendingTradeItem()) this.view.set('upgrade');
     });
@@ -84,7 +81,7 @@ export class PobBuildsComponent implements OnInit {
     return out;
   });
 
-  // PoB sends ids as numbers while the select works with strings, so every value goes through String().
+  // PoB sends ids as numbers while the select works with strings.
   protected readonly itemSetValue = computed(() =>
     String(this.pob.activeProfile()?.itemSetId || this.pob.presets()?.item_sets?.active_id || this.itemSetOptions()[0]?.value || ''),
   );
@@ -103,7 +100,6 @@ export class PobBuildsComponent implements OnInit {
   protected readonly sheet = computed(() => sheetStats(this.pob.loadedBuild(), this.i18n));
   protected readonly resTiles = computed(() => sheetResists(this.pob.loadedBuild(), this.i18n));
 
-  /** "Pathfinder · Lv. 92 · Context: Map" under the build name. */
   protected readonly buildLine = computed(() => {
     const prof = this.pob.activeProfile();
     const meta = prof?.meta;
@@ -124,7 +120,6 @@ export class PobBuildsComponent implements OnInit {
     if (this.pob.activeProfile() && !this.pob.loadedBuild()) void this.pob.loadActiveProfile();
   }
 
-  /** PoB2 folder, hotkey and card position live in Settings › Integrations. */
   protected openSettings(): void {
     void this.router.navigateByUrl('/configuracoes?s=game');
   }
@@ -150,12 +145,10 @@ export class PobBuildsComponent implements OnInit {
     this.editingId.set('');
   }
 
-  /** Item set, tree set or loadout changed (Compare item works its comparison out again when the build reloads). */
   protected changePreset(patch: Parameters<PobService['updatePreset']>[0]): void {
     void this.pob.updatePreset(patch);
   }
 
-  /** "Test" on a trade listing: the listing goes to Compare item. */
   protected testFromTrade(raw: string): void {
     this.incoming.set({ raw, at: Date.now() });
     this.view.set('compare');

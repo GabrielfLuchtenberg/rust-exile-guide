@@ -1,4 +1,3 @@
-// Details of the picked item: prices and 7 day chart.
 import { ChangeDetectionStrategy, Component, Input, computed, inject } from '@angular/core';
 import { bridge } from '../background/bridge';
 import { I18n, TPipe } from '../i18n/i18n';
@@ -18,7 +17,6 @@ export class EconomyDetailComponent {
   protected readonly state = inject(EconomyState);
   @Input({ required: true }) d!: Row;
 
-  /** Chart of the details panel. */
   protected readonly chart = computed(() => {
     const r = this.state.detail();
     if (!r || r.series.length < 2) return null;

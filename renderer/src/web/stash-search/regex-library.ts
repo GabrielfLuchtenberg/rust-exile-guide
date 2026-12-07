@@ -1,19 +1,9 @@
-/**
- * Library of ready-made vendor searches (campaign). Simple on purpose: a starting
- * point for beginners. The snippets are the same as the generator's (vendor-regex.ts).
- *
- * PoE2 syntax: quoted terms separated by a space = AND; "a|b" = OR;
- * ^ and $ = start and end of the modifier line.
- *
- * `sel` stores the equivalent selection in the generator ("Customize" button). Without `text`, the text comes from the generator.
- * `text` is the search for the English client and `textPt` for the Portuguese client (the search compares with the text the
- * client shows, so each language has its own).
- */
+// Simple on purpose (a starting point for beginners); snippets match the generator (vendor-regex.ts).
+// `text`/`textPt` are per client language (the search compares with the client text); without `text` it comes from the generator.
 import { buildVendorRegex, type RegexLang } from './vendor-regex';
 
 export interface LibrarySel {
   classes?: string[];
-  /** "group:option", as in the generator. */
   mods?: string[];
   moveSpeed?: number;
 }
@@ -21,7 +11,7 @@ export interface LibrarySel {
 export interface LibraryEntry {
   id: string;
   section: 'essentials' | 'class';
-  icon: string; // IconComponent name
+  icon: string;
   pt: { name: string; desc: string };
   en: { name: string; desc: string };
   sel: LibrarySel;
@@ -51,11 +41,9 @@ const entry = (
   textPt?: string,
 ): LibraryEntry => ({ id, section, icon, pt, en, sel, text: text ?? build(sel), textPt: textPt ?? build(sel, 'pt') });
 
-/** Attack weapon: added physical/elemental damage, increased physical damage, attack speed, +skill level. */
 const ATTACK_MODS = ['damage:flatphys', 'damage:flatele', 'damage:incphys', 'speed:aspd', 'skills:anyskill'];
 const ATTACK_PT = 'Dano físico e elemental adicional, dano físico, vel. de ataque e +nível de habilidades.';
 const ATTACK_EN = 'Added physical and elemental damage, physical damage, attack speed and +level of skills.';
-/** Spell weapon: spell damage, cast speed, +skill level. */
 const SPELL_MODS = ['damage:spelldmg', 'speed:cspd', 'skills:anyskill'];
 const SPELL_PT = 'Dano de feitiço, vel. de conjuração e +nível de habilidades.';
 const SPELL_EN = 'Spell damage, cast speed and +level of skills.';

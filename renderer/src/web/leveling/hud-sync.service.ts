@@ -11,10 +11,7 @@ import { ToolsService } from '../tools/tools.service';
 import { RewardsService } from './rewards.service';
 import type { HudSnapshot } from '../background/models';
 
-/**
- * The main window owns the state; this class publishes a "snapshot"
- * to the HUD and runs the commands coming from it (previous, next, view route).
- */
+// The main window owns the state; this publishes a snapshot to the HUD and runs its commands.
 @Injectable({ providedIn: 'root' })
 export class HudSyncService {
   private guide = inject(GuideEngine);

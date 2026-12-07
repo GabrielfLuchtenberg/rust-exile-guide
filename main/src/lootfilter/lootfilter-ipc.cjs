@@ -1,12 +1,6 @@
 'use strict';
-/**
- * Messages of the Loot Filter tab (`lootfilter:*`).
- *
- * The followed online filter (NeverSink/FilterBlade, downloaded by the game into OnlineFilters) is never changed:
- * the player's intents are applied to a copy written as GuiaDoExilado.filter in the game folder.
- * Chat commands follow the one-click-one-message rule: "Apply" sends `/itemfilter GuiaDoExilado`, "Fetch update" sends
- * `/itemfilter <online filter>` (the game downloads its newest version), always as two separate clicks.
- */
+// The followed online filter is never changed; the changes go to a copy (GuiaDoExilado.filter).
+// One click = one chat message: Apply and Fetch update are always separate clicks.
 const { app, dialog, ipcMain } = require('electron');
 const fs = require('node:fs');
 const shared = require('../app/shared.cjs');
@@ -24,16 +18,12 @@ const { buildView } = require('./filter-view.cjs');
 const FOCUS_WAIT_MS = 1500;
 const FOCUS_POLL_MS = 50;
 const SEND_GAP_MS = 2000;
-/** Online version check when the game gets the focus: at most this often. */
 const CHECK_GAP_MS = 10000;
-/** After "Fetch update", when to look for the downloaded version. */
 const FETCH_RECHECK_MS = [3000, 8000, 15000];
 
-/** Parsed online filter (and its text written back), kept while its file does not change (path + sha1). */
 let cache = { key: '', filter: null, text: null };
 let lastSendAt = 0;
 let lastCheckAt = 0;
-/** Last "new version" answer sent to the main window (null = none yet). */
 let lastUpdateSent = null;
 
 function gameDir() {
@@ -42,10 +32,7 @@ function gameDir() {
   return paths.findGameDir(paths.gameDirCandidates(app.getPath('documents')));
 }
 
-/**
- * The followed filter in the list: by its file first (a `#name:` changed on the site), else by its name (downloaded
- * again under another file). When either changed, the player's changes follow it (see filter-store followActive).
- */
+// By file first (`#name:` changed on the site), else by name (downloaded again under another file).
 function findActive(list) {
   const active = lfStore.getData().active;
   if (!active) return null;
@@ -54,7 +41,6 @@ function findActive(list) {
   return found;
 }
 
-/** The online filter being edited, as it is on disk now, or an error code for the tab. */
 function activeOnline() {
   const dir = gameDir();
   if (!dir) return { error: 'no-game-folder' };
@@ -70,7 +56,6 @@ function loadBase(online) {
   return cache.filter;
 }
 
-/** The online filter as the app writes it, to tell when changes leave it as it is. */
 function baseText(online) {
   const filter = loadBase(online);
   if (cache.text === null) cache = { ...cache, text: serializeFilter(filter) };
@@ -92,13 +77,11 @@ function status() {
     changes: data.active ? lfStore.intentsFor(data.active.name).length : 0,
     appliedAt: applied ? applied.at : null,
     updateAvailable: !!applied && applied.hash !== current.hash,
-    // Changes made after the last "Apply" (or never applied): the game does not have them yet.
     pending: !!current && (applied ? applied.changes !== lfStore.changesKey(lfStore.intentsFor(current.name)) : lfStore.intentsFor(current.name).length > 0),
     localName: paths.LOCAL_NAME,
   };
 }
 
-/** Tiers with the player's changes applied, plus the changes that no longer fit the current version. */
 function view() {
   const ctx = activeOnline();
   if (ctx.error) return { error: ctx.error };
@@ -113,7 +96,7 @@ function view() {
   };
 }
 
-/** Same change again (same tier and same setting) replaces the older one, so toggling does not pile up. */
+// Same tier and setting replaces the older change, so toggling does not pile up.
 function intentKey(i) {
   const at = `${i.target.type}|${i.target.tier}`;
   switch (i.type) {
@@ -131,10 +114,7 @@ function intentKey(i) {
   }
 }
 
-/**
- * A change that, on its own, leaves the online filter as it is (shown again, moved back to its tier, old value) is just
- * the older change undone. One that does not fit the filter is kept, so the tab can show it.
- */
+// A change that leaves the online filter as it is just undoes the older one.
 function backToOriginal(online, intent) {
   const { filter, unresolved } = applyIntents(loadBase(online), [intent]);
   return unresolved.length === 0 && serializeFilter(filter) === baseText(online);
@@ -163,15 +143,12 @@ function undo(index) {
   return view();
 }
 
-/** Error code only: file system messages carry the full path (with the Windows user name). */
+// Error code only: file system messages carry the Windows user name.
 const errorCode = (err) => (err && (err.code || err.name)) || 'error';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/**
- * One player click = one chat message. The Guide is in front when the button is clicked, so the game is brought back
- * first (hiding the Guide when it was opened over the game); nothing is sent if the game does not get the focus.
- */
+// One player click = one chat message; nothing is sent if the game does not get the focus.
 async function sendToGame(command) {
   if (Date.now() - lastSendAt < SEND_GAP_MS) return false;
   // Taken before the first wait, so a double click while the game gets the focus cannot send twice.
@@ -214,7 +191,6 @@ async function applyToGame() {
     return { error: 'write-failed' };
   }
   lfStore.markApplied(ctx.online.name, ctx.online.hash, lfStore.changesKey(intents));
-  // The game now has the newest version: the "new version" dot goes away.
   checkForUpdate(true);
   const sent = await sendToGame(`/itemfilter ${paths.LOCAL_NAME}`);
   dlog('lootfilter: aplicado', { changes: intents.length, unresolved: unresolved.length, sent });
@@ -228,17 +204,12 @@ async function fetchUpdate() {
   if (command.length > 256) return { error: 'invalid' };
   const sent = await sendToGame(command);
   dlog('lootfilter: buscar atualização', { sent });
-  // The game downloads the new version in the next seconds: looked at a few times (only the file date is read).
-  // unref: these checks never keep the app from closing.
+  // The game downloads the new version in the next seconds; unref so these never keep the app open.
   if (sent) for (const ms of FETCH_RECHECK_MS) setTimeout(() => checkForUpdate(true), ms).unref();
   return { sent, command };
 }
 
-/**
- * Has the followed online filter changed since the last "Apply"? Run when the game gets the focus back (at most every
- * CHECK_GAP_MS) and after the actions above. Cheap: a file is only read again when its date or size changed.
- * The main window hears it only when the answer changes (dot on the tab, banner in it).
- */
+// Cheap: a file is only read again when its date or size changed.
 function checkForUpdate(force = false) {
   if (!force && Date.now() - lastCheckAt < CHECK_GAP_MS) return;
   lastCheckAt = Date.now();
@@ -297,7 +268,6 @@ function registerLootfilterIpc() {
     call((categories) => {
       const ctx = activeOnline();
       if (ctx.error) return { error: ctx.error };
-      // A list of kinds of tier (full `$type`) undoes only their changes; none = every change.
       if (categories === undefined || categories === null) {
         lfStore.setIntents(ctx.online.name, []);
         return view();

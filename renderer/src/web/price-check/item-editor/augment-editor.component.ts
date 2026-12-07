@@ -1,4 +1,3 @@
-// Rune editor: simulates socketing a rune into the empty sockets.
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { bridge } from '../../background/bridge';
 import { TPipe } from '../../i18n/i18n';
@@ -21,7 +20,6 @@ export class AugmentEditorComponent {
   protected readonly augKind = signal<'rune' | 'soulcore' | 'idol'>('rune');
   protected readonly augKinds = ['rune', 'soulcore', 'idol'] as const;
 
-  /** Runes valid for the item type, with the value already multiplied by the empty sockets. */
   protected readonly augRows = computed(() => {
     const p = this.state.plan();
     if (!p?.augCategory) return [];
@@ -46,7 +44,7 @@ export class AugmentEditorComponent {
     if (this.state.augOpen() && !this.state.augAll().length) this.state.augAll.set(await this.data.augments());
   }
 
-  /** Choosing the same rune removes the filter; choosing another swaps it. The filter counts the total of the empty sockets. */
+  // The filter counts the total of the empty sockets.
   protected pickAug(r: { name: string; text: string; id: string; value: number }): void {
     const same = this.state.augPicked() === r.name;
     this.state.augPicked.set(same ? '' : r.name);
@@ -59,7 +57,7 @@ export class AugmentEditorComponent {
     this.state.dirty.set(true);
   }
 
-  /** Editor text field: read-only until clicked (the window does not steal focus from the game). */
+  // Read-only until clicked (the window does not steal focus from the game).
   protected editText(ev: Event): void {
     const el = ev.target as HTMLInputElement;
     if (!el.readOnly) return;

@@ -1,8 +1,4 @@
 'use strict';
-/**
- * Finds the Path of Exile 2 Client.txt by looking at the disk only
- * (default GGG, Steam and Epic folders). Does not query the game process.
- */
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -44,10 +40,7 @@ function steamLibraries() {
   return [...new Set(roots)];
 }
 
-/**
- * The folder list is computed once and kept for 10 minutes: building it looks at every drive letter, and a
- * disconnected network drive can freeze the app for several seconds on each call (automatic mode calls every 15 s).
- */
+// Cached 10 min: scanning every drive letter can freeze on a disconnected network drive.
 let foldersCache = { at: 0, list: [] };
 
 function gameFolders() {
@@ -69,11 +62,7 @@ function gameFolders() {
 /** A log this much older than the newest one in its folder is treated as abandoned. */
 const STALE_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Preference inside one logs folder (lower = better). The game writes Client.txt (full history) and
- * LatestClient.txt (current session only) side by side; only Client.txt has the level lines of earlier
- * sessions, so it wins. LatestClient.txt is kept as a fallback for installs that have no Client.txt.
- */
+// Only Client.txt has the level lines of earlier sessions; LatestClient.txt is the current session only.
 const NAME_RANK = { 'client.txt': 0, 'kakaoclient.txt': 1, 'latestclient.txt': 2 };
 
 function nameRank(file) {
@@ -81,10 +70,6 @@ function nameRank(file) {
   return r == null ? 9 : r;
 }
 
-/**
- * Orders candidates: the folder with the most recent activity first; inside the same folder,
- * Client.txt before LatestClient.txt (whatever their modification times are).
- */
 function rankClientLogs(found) {
   const folderMtime = new Map();
   for (const f of found) {
@@ -101,7 +86,6 @@ function rankClientLogs(found) {
   });
 }
 
-/** Returns the candidates found, best first (see rankClientLogs). `folders` is only overridden by tests. */
 function findClientLogs(folders = gameFolders()) {
   const found = [];
   for (const folder of folders) {

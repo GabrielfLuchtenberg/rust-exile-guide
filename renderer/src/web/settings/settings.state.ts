@@ -1,4 +1,3 @@
-// Shared state of the Settings screen: the open section and what every section uses.
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { bridge } from '../background/bridge';
 import { ConfigService } from '../background/config.service';
@@ -18,7 +17,7 @@ export const SECTIONS: { id: Section; icon: string }[] = [
   { id: 'about', icon: 'info' },
 ];
 
-/** Sections that moved: the PoB2 folder now lives in Integrations, Appearance, Overlays and Behavior became General and interface (old links and the remembered section still work). */
+// Old section ids (links and the remembered section) still work.
 export function sectionAlias(id: string | null | undefined): Section | null {
   if (!id) return null;
   if (id === 'pob') return 'game';
@@ -26,7 +25,6 @@ export function sectionAlias(id: string | null | undefined): Section | null {
   return id as Section;
 }
 
-/** "Support the project" sits apart from the other sections, at the bottom of the menu. */
 export const SUPPORT_SECTION: { id: Section; icon: string } = { id: 'support', icon: 'coffee' };
 
 @Injectable()
@@ -34,9 +32,7 @@ export class SettingsState {
   private cfg = inject(ConfigService);
 
   readonly section = signal<Section>(this.savedSection());
-  /** Text typed in the settings search; while not empty, every section is shown with only the matching rows. */
   readonly query = signal('');
-  /** Searching only when there is more than blank space in the box. */
   readonly searching = computed(() => this.query().trim().length > 0);
 
   c() {

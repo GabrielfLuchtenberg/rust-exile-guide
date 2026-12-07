@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-/** SVG icons (stroke), drawn for this project. */
 const PATHS: Record<string, string> = {
-  /* Vendor equipment classes (Regex › Create) */
   code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
   helmet: 'M5 14a7 7 0 0 1 14 0v5h-4.5v-3.5h-5V19H5zM12 7v5',
   armour: 'M8 4l4 2 4-2 4 3-2 4-2-1v10H8V10l-2 1-2-4z',
@@ -84,7 +82,6 @@ const PATHS: Record<string, string> = {
   shield: 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z',
   hood: 'M12 3c-4 0-7 4-7 9v8h3.5c0-3 1.6-5.5 3.5-5.5s3.5 2.5 3.5 5.5H19v-8c0-5-3-9-7-9zM9.5 12c.7-1.5 1.5-2.3 2.5-2.3s1.8.8 2.5 2.3',
   compass: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z',
-  /* Upgrader PoB2 card */
   list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
   trendUp: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   trendDown: 'M3 7l6 6 4-4 8 8M15 17h6v-6',

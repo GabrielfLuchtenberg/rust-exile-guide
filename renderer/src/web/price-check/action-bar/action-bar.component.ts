@@ -1,4 +1,3 @@
-// Action bar: exact or broad search, number of listings, trade site and search buttons.
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ConfigService } from '../../background/config.service';
 import { TPipe } from '../../i18n/i18n';
@@ -19,7 +18,6 @@ export class ActionBarComponent {
   protected svc = inject(PriceService);
   private cfg = inject(ConfigService);
 
-  /** Switches between exact and broad match (-10%) and redoes the minimums of all mods. */
   protected setExact(exact: boolean): void {
     if (exact === this.state.isExact()) return;
     this.cfg.patch('price', { exact });

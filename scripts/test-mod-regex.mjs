@@ -1,5 +1,3 @@
-// Checks the tablet, relic and item base searches against all their data, in both game languages:
-// every token matches its own line and no other one, and minimum values accept exactly the numbers >= n.
 // Usage: npm run test:regex
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +22,6 @@ for (const n of [1, 5, 9, 10, 45, 99, 100, 105, 199, 250, 999, 1000]) {
   for (let v = 0; v <= 2500; v++) if (rx.test(String(v)) !== v >= n) fail(`numberAtLeast(${n}) errou em ${v}`);
 }
 
-/** A sample of the line as the item shows it. */
 const sample = (line, n) => line.replace(/#/g, String(n));
 
 const allBases = fs.readdirSync(dir).flatMap((file) => JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')).bases.map((b) => ({ file, ...b })));
@@ -67,7 +64,6 @@ for (const file of fs.readdirSync(dir)) {
       const name = lang === 'pt' ? b.pt : b.en;
       const term = tokens.base(b.en);
       if (!new RegExp(term, 'i').test(name)) fail(`${file} ${lang}: base "${term}" não acha "${name}"`);
-      // Tablet and relic types go without a class term: their search must not hit any other item.
       if (data.word) {
         const hit = allBases.find((o) => o.file !== file && new RegExp(term, 'i').test(o[lang]));
         if (hit) fail(`${file} ${lang}: base "${term}" também acha "${hit[lang]}"`);
@@ -76,7 +72,6 @@ for (const file of fs.readdirSync(dir)) {
   }
 }
 
-/* Vendor searches saved without their choices: reading the text back gives choices that rebuild exactly the same text. */
 const { buildVendorRegex, VENDOR_CLASSES, VENDOR_GROUPS } = await import('../renderer/src/web/stash-search/vendor-regex.ts');
 const { recoverVendorSel } = await import('../renderer/src/web/stash-search/vendor-regex-recover.ts');
 const allClasses = VENDOR_CLASSES.flatMap((g) => g.options.map((o) => o.id));
@@ -110,6 +105,20 @@ for (const lang of ['en', 'pt']) {
     );
 }
 for (const text of ['', 'abc', '"foo"', '"s: da" extra', '"s: da" "foo|y: r"']) if (recoverVendorSel(text)) fail(`vendor: "${text}" não devia virar escolhas do Criar`);
+
+const { buildMapTokens } = await import('../renderer/src/web/map-check/map-regex.ts');
+const mapDefs = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'renderer', 'public', 'data', 'map-mods.json'), 'utf8')).mods;
+const ptTokens = buildMapTokens(mapDefs, 'pt');
+for (const d of mapDefs.filter((m) => m.ptPatterns?.length)) {
+  checked++;
+  const tok = ptTokens.get(d.id);
+  if (!tok) fail(`waystone pt: mod ${d.id} sem busca`);
+  else if (!d.ptPatterns.every((v) => v.some((l) => new RegExp(tok).test(l.toLowerCase())))) fail(`waystone pt: "${tok}" não acha o mod ${d.id}`);
+  else {
+    const other = mapDefs.find((o) => o.id !== d.id && (o.ptPatterns ?? []).flat().some((l) => new RegExp(tok).test(l.toLowerCase().replace(/#/g, ' '))));
+    if (other) fail(`waystone pt: "${tok}" (mod ${d.id}) também acha o mod ${other.id}`);
+  }
+}
 
 console.log(errors ? `${errors} erro(s) em ${checked} buscas` : `Tudo certo: ${checked} buscas conferidas.`);
 process.exit(errors ? 1 : 0);

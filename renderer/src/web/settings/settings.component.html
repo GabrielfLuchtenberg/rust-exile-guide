@@ -1,5 +1,4 @@
 <div class="page">
-  <!-- Sections menu -->
   <nav class="side">
     <label class="search">
       <app-icon name="search" [size]="16" />
@@ -28,7 +27,6 @@
 
   <div class="body" #body>
     @if (state.searching()) {
-      <!-- Search: every section one under the other, only the matching rows (settings-search.ts hides the rest) -->
       @for (s of sections; track s.id) {
         <section class="sr-sec" data-sr-sec>
           <button class="sr-name" data-sr-name (click)="state.go(s.id)">

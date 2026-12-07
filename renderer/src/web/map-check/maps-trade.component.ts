@@ -1,4 +1,3 @@
-// Trade tab of Maps: trade filters, summary of the search and the Search on Trade button (opens the site in the browser).
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DataService } from '../background/data.service';
 import { IconsService } from '../background/icons.service';
@@ -12,7 +11,6 @@ import { WaystoneTradeFilters, WaystoneTradeService } from './waystone-trade.ser
 
 type FlagKey = 'corrupted' | 'delirious' | 'sanctified';
 
-/** Item state cards, with the game image of each one (same look as the price check). */
 const FLAGS: { key: FlagKey; icon: string }[] = [
   { key: 'corrupted', icon: 'Vaal Orb' },
   { key: 'delirious', icon: 'Simulacrum Splinter' },
@@ -41,14 +39,13 @@ export class MapsTradeComponent {
   protected readonly flags = FLAGS;
   protected readonly busy = signal(false);
 
-  /** Site leagues; the current one stays listed even before the list loads (or offline). */
+  // The current league stays listed even before the list loads (or offline).
   protected readonly leagueOptions = computed<SelectOption[]>(() => {
     const cur = this.trade.league();
     const opts = this.trade.leagues().map((l) => ({ value: l.id, label: l.text }));
     return opts.some((o) => o.value === cur) ? opts : [{ value: cur, label: cur }, ...opts];
   });
 
-  /** Every currency of the trade site (in the site's order), named in the game language, with its picture. */
   protected readonly currencyOptions = computed<SelectOption[]>(() => {
     const opts = this.trade.currencies().map((c) => ({ value: c.id, label: this.data.gameName(c.text), image: this.trade.currencyImage(c) }));
     // The saved currency stays listed even if the site list does not have it (yet).
@@ -56,11 +53,9 @@ export class MapsTradeComponent {
     return opts.some((o) => o.value === cur) ? opts : [{ value: cur, label: cur }, ...opts];
   });
 
-  /** What the trade search will use and what it leaves out (live, before clicking). */
   private readonly plan = computed(() => this.trade.options(this.state.sOpt(), this.trade.filters()));
   protected readonly skipped = computed(() => this.plan().skipped.map((id) => this.maps.label(id)));
 
-  /** "Tier 15–16 · Rare · Corrupted: no · up to 30 Chaos Orb": the trade filters in one line (empty = none). */
   protected readonly filterLine = computed(() => {
     const f = this.trade.filters();
     const parts: string[] = [];
@@ -75,7 +70,7 @@ export class MapsTradeComponent {
   });
 
   constructor() {
-    // Leagues, site ids and currencies only when the tab opens (the main process caches them).
+    // The main process caches them.
     void this.trade.load();
     void this.icons.load();
   }
@@ -88,13 +83,11 @@ export class MapsTradeComponent {
     return this.i18n.t(`mp.t.f.${key}.${v}`);
   }
 
-  /** Item state card: any → yes → no. */
   protected cycle(key: FlagKey): void {
     const cur = this.trade.filters()[key];
     this.trade.patchFilters({ [key]: FLAG_ORDER[(FLAG_ORDER.indexOf(cur) + 1) % FLAG_ORDER.length] });
   }
 
-  /** Number fields: tier between 1 and 16 (min <= max); price >= 0. Empty goes back to the default. */
   protected num(key: 'tierMin' | 'tierMax' | 'priceMin' | 'priceMax', ev: Event, fallback: number): void {
     const el = ev.target as HTMLInputElement;
     let v = el.value === '' ? fallback : Number(el.value);

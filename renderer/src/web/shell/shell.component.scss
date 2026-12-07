@@ -8,7 +8,6 @@
     var(--bg);
 }
 
-/* Header: brand + horizontal navigation (the empty area drags the window) */
 .topbar {
   display: flex;
   align-items: flex-start;
@@ -73,7 +72,6 @@
   -webkit-app-region: no-drag;
 }
 
-/* Help and settings buttons, just left of the native window buttons */
 .tools {
   margin-left: auto;
   display: flex;
@@ -120,7 +118,7 @@
   }
 }
 
-/* Narrow windows: with the Builds item the menu has 8 tabs, so it gets more compact to fit without scrolling sideways */
+// 8 tabs: more compact to fit without scrolling sideways
 @media (max-width: 1180px) {
   .topbar {
     gap: 14px;
@@ -171,7 +169,6 @@
   }
 }
 
-// Something new in a tab (Loot Filter: a new version of the followed online filter).
 .nav-dot {
   position: absolute;
   top: 9px;
@@ -188,7 +185,6 @@
   overflow: auto;
 }
 
-/* Footer: log state, character, timer, update and signature */
 .statusbar {
   position: relative;
   display: flex;

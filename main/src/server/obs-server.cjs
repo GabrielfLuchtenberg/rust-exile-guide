@@ -1,16 +1,6 @@
 'use strict';
-/**
- * OBS mirror (Browser Source): shows, on a transparent page, the same Guide windows the player sees (the app, HUD,
- * timer, notes, popups and menus), each at the right screen position and order. Every window records its own page
- * (obs-mirror.cjs) and this page replays it live: OBS shows exactly what is on screen, no image and no redrawing.
- *
- * What is mirrored are the APP'S OWN windows, never the screen or the game.
- *
- * Security:
- *  - listens on 127.0.0.1 only (never on the network) and checks the Host header (anti DNS rebinding);
- *  - data only goes out with the right key; read only (OBS sends no commands to the app);
- *  - nothing is sent to the internet.
- */
+// Mirrors only the app's own windows, never the screen or the game.
+// Listens on 127.0.0.1 only, checks Host (anti DNS rebinding), sends data only with the key; read only, nothing goes online.
 const http = require('http');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -203,7 +193,6 @@ const MAX_PENDING_BYTES = 16 * 1024 * 1024;
 /** App files (icons, fonts) stay in OBS's cache for a while: every new frame of a window would fetch them again. */
 const APP_FILES_CACHE = 'private, max-age=600';
 
-/** Sends a file; if reading fails midway, closes the connection instead of leaving the error unhandled. */
 function pipeFile(file, res) {
   const stream = fs.createReadStream(file);
   stream.on('error', () => res.destroy());
@@ -211,20 +200,14 @@ function pipeFile(file, res) {
 }
 
 class ObsServer {
-  /**
-   * @param {() => object} getConfig current app config
-   * @param {(msg: string, data?: object) => void} log
-   */
   constructor(getConfig, log) {
     this.getConfig = getConfig;
     this.log = log;
     this.server = null;
     this.port = 0;
     this.error = '';
-    /** @type {Set<import('http').ServerResponse>} */
     this.clients = new Set();
     this.screen = null;
-    /** @type {Map<string, {x: number, y: number, w: number, h: number, z: number, round: number, bg: string}>} */
     this.layers = new Map();
     this.hidden = new Set();
     this.keepAlive = null;
@@ -232,7 +215,7 @@ class ObsServer {
     this.rendererDir = '';
   }
 
-  /** Recorded event of a window (rrweb): local file URLs become paths of the server itself (/app/). */
+  // Local file URLs become paths of this server (/app/).
   publishApp(win, base, event) {
     if (!this.clients.size) return;
     let txt = JSON.stringify(event);
@@ -240,7 +223,6 @@ class ObsServer {
     this.broadcast('event: app\ndata: {"w":' + JSON.stringify(win) + ',"e":' + txt + '}\n\n');
   }
 
-  /** Cursor position over the open app (fraction of the window); not stored. */
   publishCursor(c) {
     if (this.clients.size) this.broadcast('event: cur\ndata: ' + JSON.stringify(c) + '\n\n');
   }
@@ -284,7 +266,7 @@ class ObsServer {
     this.server = null;
   }
 
-  /** A client that stopped reading (OBS frozen) is dropped instead of piling data up in memory; OBS reconnects by itself. */
+  // A client that stopped reading (OBS frozen) is dropped; OBS reconnects by itself.
   broadcast(text) {
     for (const c of this.clients) {
       if (c.writableLength > MAX_PENDING_BYTES) {
@@ -302,7 +284,6 @@ class ObsServer {
     this.broadcast(`event: screen\ndata: ${JSON.stringify(this.screen)}\n\n`);
   }
 
-  /** Where a window is on screen, its order, corners and solid background (none = transparent). */
   setLayer(name, rect, z, extra) {
     const layer = { ...rect, z, ...(extra || {}) };
     this.layers.set(name, layer);
@@ -316,7 +297,6 @@ class ObsServer {
     this.broadcast(`event: hide\ndata: ${JSON.stringify({ name })}\n\n`);
   }
 
-  /** Window closed for good: OBS drops its replay (menus and popups are new windows each time). */
   removeLayer(name) {
     if (!this.layers.delete(name)) return;
     this.hidden.delete(name);
@@ -327,7 +307,6 @@ class ObsServer {
     return { name, x: l.x, y: l.y, w: l.w, h: l.h, z: l.z, round: l.round || 0, bg: l.bg || '' };
   }
 
-  /** App files (fonts, icons and images the recorded pages use): only inside the renderer folder, read only. */
   serveApp(res, pathname) {
     const root = this.rendererDir;
     if (!root) return void res.writeHead(404).end();
@@ -345,7 +324,6 @@ class ObsServer {
     pipeFile(file, res);
   }
 
-  /** Any error on a connection (odd address, vanished file) becomes an error response, never an app crash. */
   handle(req, res) {
     try {
       this.handleInner(req, res);

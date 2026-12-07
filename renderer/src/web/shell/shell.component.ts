@@ -35,7 +35,6 @@ export class ShellComponent {
   protected help = inject(HelpService);
   private router = inject(Router);
 
-  /** Text key of the red warning (!) next to help; empty = no problem (the button disappears). */
   protected readonly problem = computed(() => {
     const e = this.log.env();
     if (e.gameElevated) return 'alert.admin';
@@ -47,13 +46,11 @@ export class ShellComponent {
   protected openProblem(): void {
     void this.router.navigateByUrl('/configuracoes?s=hotkeys');
   }
-  /** Instantiated here so the alarms keep counting (and ringing) even without opening the tab. */
+  // Injected here so alarms keep counting and ringing without opening the tab.
   private readonly tools = inject(ToolsService);
-  /** Publishes the alarms and pinned notes to the overlays over the game. */
   private readonly widgetSync = inject(WidgetSyncService);
-  /** Records the map runs (Atlas) all the time, even without opening the tab. */
+  // Records map runs even without opening the tab.
   private readonly mapTracker = inject(MapTrackerService);
-  /** Dot on the Loot Filter tab when the followed online filter has a new version (checked when the game gets the focus). */
   protected readonly lootfilterNotice = inject(LootfilterNoticeService);
 
   protected readonly nav = [
@@ -70,7 +67,6 @@ export class ShellComponent {
   constructor() {
     inject(HudSyncService).init(() => void this.router.navigateByUrl('/campanha'));
     this.lootfilterNotice.init();
-    // "Find upgrade" on the item card: opens the PoB2 Upgrader on the upgrade search with the copied item.
     const pob = inject(PobService);
     const unsub = bridge.pobTrader.onOpenFromItem((payload) => {
       if (!payload?.raw) return;

@@ -2,10 +2,7 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestro
 import { bridge } from '../../background/bridge';
 import type { TipItem } from './price-tip';
 
-/**
- * Item preview of a listing, beside the price window (own window, without receiving the mouse).
- * Shows the item as the game does: name, properties, modifiers and states.
- */
+// Own window that never receives the mouse.
 @Component({
   selector: 'app-price-tip',
   changeDetection: ChangeDetectionStrategy.OnPush,

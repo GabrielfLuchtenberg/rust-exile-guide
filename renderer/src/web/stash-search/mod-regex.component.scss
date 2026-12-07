@@ -9,7 +9,6 @@
   gap: 6px;
 }
 
-/* The summary bar sits at the very bottom */
 .page:has(app-regex-sum-bar) {
   padding-bottom: 0;
 }

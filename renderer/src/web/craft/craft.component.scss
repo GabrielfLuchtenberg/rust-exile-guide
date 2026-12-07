@@ -37,7 +37,6 @@
   }
 }
 
-/* icon that follows the mouse */
 .cursor {
   position: fixed;
   left: 0;
@@ -60,7 +59,6 @@
   object-fit: contain;
 }
 
-/* floating material tooltip (sticks to the mouse, does not touch the layout) */
 .tip {
   position: fixed;
   left: 0;

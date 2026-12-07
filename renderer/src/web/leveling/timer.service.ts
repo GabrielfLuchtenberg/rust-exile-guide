@@ -9,17 +9,13 @@ import type { TimerRun } from '../background/models';
 
 import { CAMPAIGN_ACTS, ENDGAME_ACT } from './campaign-acts';
 
-/** One time slot per story act (1 to 6). */
 export const TIMER_ACTS = CAMPAIGN_ACTS;
-/** Runs saved before 03/12/2026 had 7 slots: acts 1–4 and the three interludes (removed from the game). */
+// Runs saved before 03/12/2026 had 7 slots: acts 1–4 and the three removed interludes.
 const LEGACY_SLOTS = 7;
 const LEGACY_LAST_ACT = 4;
 const CSV_FILE = 'campanhas-poe2.csv';
 
-/**
- * Converts a run saved with the interludes: only acts 1–4 are kept (the campaign now ends there until acts 5 and 6
- * have a guide). A run that was already past act 4 is done.
- */
+// Only acts 1–4 are kept; a run already past act 4 is done.
 function migrateRun(r: TimerRun, currentAct = 1): { run: TimerRun; currentAct: number } {
   if (r.lastAct || r.acts.length !== LEGACY_SLOTS) return { run: r, currentAct };
   const acts = [...r.acts.slice(0, LEGACY_LAST_ACT), ...Array(TIMER_ACTS - LEGACY_LAST_ACT).fill(0)];
@@ -39,15 +35,10 @@ export function formatSeconds(total: number): string {
 
 export type TimerReason = '' | 'off' | 'manual' | 'nogame' | 'afk';
 
-/** No keyboard/mouse input for this long counts as away (AFK), like Exile-UI (A_TimeIdle >= 10000). */
+// No input for this long counts as AFK.
 const AFK_SECONDS = 10;
 
-/**
- * TimerService — campaign Total/Act timer, same rules as Exile-UI's leveling tracker timer: it counts while the game is
- * open and only stops on a manual pause, when the player is away (10 s without input) or when the campaign ends.
- * Losing focus (alt-tab, the Guide opened over the game), the hideout and the login screen do not pause it: in a
- * campaign run that time counts too.
- */
+// Counts while the game is open; stops only on manual pause, AFK or campaign end (alt-tab, hideout and login still count).
 @Injectable({ providedIn: 'root' })
 export class TimerService {
   private cfg = inject(ConfigService);
@@ -61,20 +52,19 @@ export class TimerService {
   readonly manualPause = signal(false);
   readonly history = signal<TimerRun[]>([]);
   readonly lastCsv = signal<string | null>(null);
-  /** The last CSV export could not be written (usually the file is open in Excel). */
+  // Usually the file is open in Excel.
   readonly csvFailed = signal(false);
 
   private lastTick = Date.now();
-  /** When the character last entered the first area (so the first minutes of a new character are not lost). */
+  // So the first minutes of a new character are not lost.
   private firstAreaAt = 0;
 
-  /** Reason why the timer is not counting now ('' = counting). */
   readonly pauseReason = computed<TimerReason>(() => {
     const t = this.cfg.config().timer;
     const env = this.log.env();
     if (!t.enabled) return 'off';
     if (this.manualPause()) return 'manual';
-    // Game closed (Exile-UI only counts while its overlay exists, i.e. while the game runs).
+    // Game closed: only counts while the game runs.
     if (env.focusDetection && env.gameMissing) return 'nogame';
     if (env.idleSec >= AFK_SECONDS) return 'afk';
     return '';
@@ -87,7 +77,7 @@ export class TimerService {
     return this.pauseReason() ? 'paused' : 'running';
   });
 
-  /** Last act of the campaign right now: the last one with guide steps (4 until acts 5 and 6 get theirs). */
+  // The last act with guide steps.
   readonly lastAct = computed(() => {
     const steps = this.data.allSteps();
     // Guide not loaded yet: no act counts as the last one, so an early area change does not end the run.
@@ -110,7 +100,7 @@ export class TimerService {
     this.currentAct.set(cur.currentAct);
     this.manualPause.set(!!st.manualPause);
     const history = this.state.get().history.map((r) => migrateRun(r).run);
-    // A run that was in an interlude when the app updated is a finished campaign now: it goes into the records too.
+    // A run that was in an interlude when the app updated is finished now: it goes into the records too.
     const ended = cur.run && cur.run.finished && st.run && !st.run.finished ? cur.run : null;
     this.history.set(ended && !history.some((r) => r.id === ended.id) ? [ended, ...history].slice(0, 50) : history);
     if (cur.run !== st.run) this.persist(true);
@@ -160,10 +150,7 @@ export class TimerService {
     this.persist();
   }
 
-  /**
-   * New character (level ≤ 2 with a name different from the run owner): the old run no longer counts.
-   * If the run has just started (autostart on the first map), only swaps the owner and keeps the time.
-   */
+  // New character (level ≤ 2, another name): the old run no longer counts; a just-started run only swaps the owner.
   private onLevel(character: string, level: number): void {
     const r = this.run();
     if (!r || r.finished || !character) return;
@@ -190,7 +177,6 @@ export class TimerService {
       this.persist(true);
       return;
     }
-    // The old run is not lost: it goes to history before restarting.
     if (this.totalSeconds() > 0) {
       this.history.update((h) => [r, ...h.filter((x) => x.id !== r.id)].slice(0, 50));
       this.autoExport();
@@ -216,8 +202,7 @@ export class TimerService {
     const act = this.data.actOf(areaId);
     if (!act) return;
     if (act >= ENDGAME_ACT || act > this.lastAct()) {
-      // Past the last act (next act without a guide yet, or the endgame town): the campaign is over. Only for a run
-      // that got to the last act: another character standing there does not finish the campaign.
+      // Past the last act: campaign over (only for a run that got there, not another character).
       if (this.currentAct() >= this.lastAct()) this.finish();
       return;
     }
@@ -225,7 +210,6 @@ export class TimerService {
     if (act === this.currentAct() + 1) this.enterAct(act);
   }
 
-  /** New act: closes the previous act's split and exports the CSV. */
   private enterAct(act: number): void {
     this.currentAct.set(act);
     this.persist(true);
@@ -250,7 +234,7 @@ export class TimerService {
     }, immediate);
   }
 
-  /** CSV with one line per run (current run included), separated by ';' for Excel in pt-BR. */
+  // ';' separated for Excel in pt-BR.
   async exportCsv(): Promise<string> {
     const header = [this.i18n.t('timer.csv.date'), ...Array.from({ length: TIMER_ACTS }, (_, i) => this.i18n.actLabel(i + 1)), this.i18n.t('timer.total'), this.i18n.t('timer.csv.done')];
     const runs = [...this.history()];
@@ -274,7 +258,6 @@ export class TimerService {
     }
   }
 
-  /** Export nobody is waiting for: a failure only shows the warning on the performance screen. */
   private autoExport(): void {
     void this.exportCsv().catch(() => undefined);
   }

@@ -1,5 +1,4 @@
-// Which game log is followed: Client.txt (full history) wins over LatestClient.txt (current session only).
-// Run: npm run test:log-paths
+// Usage: npm run test:log-paths
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';

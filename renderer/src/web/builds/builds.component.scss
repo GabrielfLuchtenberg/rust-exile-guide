@@ -64,7 +64,6 @@
   }
 }
 
-/* Grid: 2 columns in a small window, 3 in a normal one, 4 from 1200px */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -106,7 +105,7 @@
       height: 100%;
       object-fit: cover;
       object-position: center 42%;
-      /* the official art is a circle: a bit of zoom removes the dark tips of the corners */
+      // The official art is a circle: the zoom hides the dark corners.
       transform: scale(1.2);
       transform-origin: center 42%;
     }
@@ -251,7 +250,6 @@
   color: var(--muted);
 }
 
-/* Details */
 .rtop {
   position: sticky;
   top: 0;

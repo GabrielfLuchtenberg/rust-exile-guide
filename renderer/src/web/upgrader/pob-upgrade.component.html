@@ -88,7 +88,6 @@
         {{ 'pob.up.adv' | t }}
         <app-icon name="chevronDown" [size]="14" class="chev" />
       </button>
-      <!-- What the search looks for, in one line ("Damage 1 · EHP 0.5"). -->
       <span class="w-sum">{{ weightsSummary() }}</span>
       <button class="btn primary big" [disabled]="searching() || loadingMeta() || !activeSlot()" (click)="runSearch()">
         @if (searching()) {
@@ -404,7 +403,6 @@
   }
 }
 
-<!-- Price currency: its icon when the app has one, else its name. -->
 <ng-template #curTpl let-pr>
   @if (pr.img) {
     <img class="cur-ic" [src]="pr.img" [alt]="pr.name" [title]="pr.name" />

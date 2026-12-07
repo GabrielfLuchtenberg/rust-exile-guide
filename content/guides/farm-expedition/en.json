@@ -14,7 +14,7 @@
     },
     {
       "t": "p",
-      "text": "In the Expedition tree, take **Feeling Lucky?**: **Farrow** starts selling **Liquid Verisium**, which rerolls a Runic Remnant's reward before the detonation."
+      "text": "In the Expedition tree, take **Feeling Lucky?**: **Farrow** starts selling **Liquid Verisium**, which rerolls a Runic Remnant's reward (use it when the rewards come out kinda trash)."
     },
     {
       "t": "p",
@@ -115,7 +115,7 @@
         },
         {
           "t": "p",
-          "text": "Open **Grand Expeditions** with **Expedition Logbooks** in the **Uncharted Waters** on the Atlas. Read the **Rumours** before you spend the Logbook:"
+          "text": "Open **Grand Expeditions** with **Expedition Logbooks**. Read the **Rumours** before you spend the Logbook:"
         },
         {
           "t": "table",

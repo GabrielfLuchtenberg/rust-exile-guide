@@ -3,29 +3,22 @@ import type { ModMode, RegexModData } from './mod-regex';
 import type { SavedModSel } from '../background/models';
 
 export type ModKind = 'tablet' | 'relic' | 'base';
-/** Categories of the Regex tab. */
 export type RegexCategory = 'vendor' | 'maps' | ModKind;
 
-/** What the player has chosen in one builder (kept while moving between the Regex categories). */
 export interface ModSelection {
-  /** Item class of the base builder. */
   cls: string;
-  /** Chosen tablet/relic types or item bases (English names). */
   bases: string[];
-  /** Armour attribute filter of the base list ('' = all). */
   attr: string;
   rarity: string[];
-  /** Chosen stat lines and the minimum of each (0 = any value). */
   mods: Record<string, number>;
   mode: ModMode;
-  /** Minimum uses remaining (tablets) or item level (bases); 0 = off. */
+  // Tablets: uses remaining; bases: item level; 0 = off.
   minUses: number;
   minItemLevel: number;
 }
 
 export const emptySelection = (cls = 'rings'): ModSelection => ({ cls, bases: [], attr: '', rarity: [], mods: {}, mode: 'any', minUses: 0, minItemLevel: 0 });
 
-/** Selections and data files of the tablet, relic and base builders. */
 @Injectable({ providedIn: 'root' })
 export class ModRegexStore {
   readonly category = signal<RegexCategory>('vendor');
@@ -33,17 +26,15 @@ export class ModRegexStore {
 
   private readonly files = signal<Record<string, RegexModData>>({});
   private readonly loading = new Set<string>();
-  /** Files that could not be loaded (retried only when the player asks). */
+  // Retried only when the player asks.
   private readonly errors = signal<ReadonlySet<string>>(new Set());
 
-  /** Saved search being customized in a builder: saving there updates it instead of adding a new one. */
   readonly fromSaved = signal<{ kind: ModKind; id: string; name: string } | null>(null);
-  /** Search saved last from Create: saving again with other choices makes a new search instead of replacing it. */
+  // Saving again with other choices makes a new search instead of replacing it.
   justSavedId: string | null = null;
-  /** Builder that must open on Create (set by "Customize", read once by the builder). */
+  // Set by "Customize", read once by the builder.
   readonly openCreate = signal<ModKind | null>(null);
 
-  /** "Customize" of a saved search: puts its choices back in the builder and opens it on Create. */
   openSaved(kind: ModKind, sel: SavedModSel, from: { id: string; name: string }): void {
     this.selections.update((s) => ({ ...s, [kind]: { ...sel } }));
     this.fromSaved.set({ kind, ...from });
@@ -56,7 +47,6 @@ export class ModRegexStore {
     this.selections.update((s) => ({ ...s, [kind]: { ...s[kind], ...p } }));
   }
 
-  /** Data of one file (null while loading). */
   data(id: string): RegexModData | null {
     const hit = this.files()[id];
     if (!hit && !this.errors().has(id) && !this.loading.has(id)) {

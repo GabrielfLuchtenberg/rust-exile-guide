@@ -1,8 +1,5 @@
 'use strict';
-/**
- * ESC (held) and Shift+Space with the game focused: open the Guide over the game.
- */
-const { isKeyDown, sendKeyTap } = require('../app/win32.cjs');
+const { foregroundInfo, isKeyDown, sendKeyTap } = require('../app/win32.cjs');
 const { globalShortcut } = require('electron');
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
@@ -25,15 +22,10 @@ const stashWindow = require('../windowing/stash-window.cjs');
 // --- slot: runes ---
 const runesWindow = require('../windowing/runes-window.cjs');
 
-/**
- * ESC with PoE2 focused, like Exile-UI (Hotkeys_ESC):
- * - Held for 250 ms: opens the Guide over the game; the game does not receive ESC (no pause).
- * - Quick tap: first closes whatever is ours (macro menu, item info); if there is nothing,
- *   forwards ONE ESC to the game. A pinned overlay is skipped (it only closes with × or its key).
- */
+// Held 250 ms: opens the Guide (the game gets no ESC). Quick tap: closes ours first, else forwards ONE ESC.
 let escWatch = null;
 
-/** Puts the Guide over the game, closing our small overlays first (they would sit on top of it). */
+// Our small overlays would sit on top of the Guide.
 function openGuideOverGame() {
   itemWindow.hideItem();
   priceWindow.hidePrice();
@@ -55,7 +47,7 @@ function openGuideOverGame() {
   mainWindow.showMainOverGame();
 }
 
-/** Shift+Space with PoE2 focused: opens the Guide right away (same as holding ESC, one key = one action). */
+// One key = one action.
 function onOpenHotkey() {
   openGuideOverGame();
 }
@@ -79,8 +71,7 @@ function onEscHotkey() {
       if (opened) return;
       if (macroMenu.isMacroOpen()) macroMenu.closeMacroMenu();
       else if (regexMenu.isRegexOpen()) regexMenu.closeRegexMenu();
-      // Key overlays (layouts, gems, tree, stash, runes): every open one that is not pinned closes. A pinned one ignores
-      // the quick Esc (only ×, its key, unpinning or holding Esc for the Guide close it).
+      // A pinned overlay ignores the quick Esc.
       else if (closeKeyOverlays()) return;
       else if (itemWindow.isItemVisible()) itemWindow.hideItem();
       else if (priceWindow.isPriceVisible()) priceWindow.hidePrice();
@@ -89,15 +80,15 @@ function onEscHotkey() {
   }, 20);
 }
 
-/** Quick Esc on the key overlays; true when one was closed (logged, so "Esc did nothing" can be explained). */
+// Logged, so "Esc did nothing" can be explained.
 function closeKeyOverlays() {
   const closed = overlayExclusive.closeUnpinned();
   if (closed.length) dlog('esc: fechou', { janelas: closed.join(',') });
   return closed.length > 0;
 }
 
-/** Forwards ESC to the game: releases the hotkey, sends the key and registers it again. */
 function passEscToGame() {
+  if (!foregroundInfo().poeFocused) return dlog('esc: não repassado', { motivo: 'jogo sem foco' });
   try {
     globalShortcut.unregister('Escape');
   } catch {

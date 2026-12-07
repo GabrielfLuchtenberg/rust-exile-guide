@@ -1,6 +1,5 @@
 @use '../ui/overlay-type' as type;
 
-// Gems overlay (card shared with the other game overlays: widgets.scss; top bar: ui/overlay-topbar).
 :host {
   display: inline-block;
 }
@@ -12,12 +11,10 @@
   max-width: 500px;
 }
 
-// Pinned (thumbtack on): copper border, like the PoB2 card.
 .card.pinned {
   border-color: var(--copper-dim);
 }
 
-// Inside the top bar title (which is uppercase): plain text.
 .pasted {
   flex: none;
   display: inline-flex;
@@ -57,7 +54,6 @@
   text-align: center;
 }
 
-// Skill set switch: Q ‹ name › E
 .sets {
   display: flex;
   align-items: center;
@@ -160,7 +156,6 @@
   text-transform: none;
 }
 
-// One gem: colored by its attribute (red = strength, green = dexterity, blue = intelligence).
 .gem {
   --gem: #d8d2c8;
   display: flex;
@@ -192,7 +187,6 @@
     background: var(--gem);
     box-shadow: 0 0 6px color-mix(in srgb, var(--gem) 55%, transparent);
   }
-  // Supports sit under the skill, like in the game's skill panel.
   &.sup {
     padding-left: 22px;
     font-size: var(--fs-sm);
@@ -235,7 +229,6 @@
   }
 }
 
-// Gemcutting: the gems of the uncut gem's type stand out, the other types stay faint.
 .cut .gem {
   &.hit {
     background: transparent;

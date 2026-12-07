@@ -1,11 +1,5 @@
 'use strict';
-/**
- * The player's changes to a filter, kept as intents ("hide tier X", "move base Y to tier Z") tied to the `$type/$tier`
- * tags of generated filters instead of line numbers. That way they can be replayed on a newer version of the online
- * filter; what no longer fits (a tier that was removed, a condition that is gone) is reported, never guessed.
- *
- * Pure module: the filter is never changed in place, every edit returns a new filter.
- */
+// Intents are tied to `$type/$tier` tags, not line numbers, so they replay on newer online versions; misfits are reported, never guessed.
 const {
   KNOWN_KEYS,
   LINE_PREFIX_RE,
@@ -41,7 +35,6 @@ const WORD_RE = /^[A-Za-z]{1,20}$/;
 const byte = (v) => /^\d{1,3}$/.test(v) && Number(v) <= 255;
 const intIn = (min, max) => (v) => /^\d{1,6}$/.test(v) && Number(v) >= min && Number(v) <= max;
 
-/** Style lines the editor may write, with a check of their values (empty values = remove the line). */
 const ACTION_RULES = {
   SetTextColor: (v) => (v.length === 3 || v.length === 4) && v.every(byte),
   SetBorderColor: (v) => (v.length === 3 || v.length === 4) && v.every(byte),
@@ -57,7 +50,6 @@ const cleanTarget = (t) => (t && typeof t === 'object' && isName(t.type) && isNa
 const cleanBase = (b) =>
   typeof b === 'string' && b.trim() && b.length <= BASE_MAX && !/["\u0000-\u001f\u007f]/.test(b) ? b.trim() : null;
 
-/** Checks an intent coming from the interface and returns a clean copy (only known fields), or null. */
 function validateIntent(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const target = cleanTarget(raw.target);
@@ -97,11 +89,8 @@ function validateIntent(raw) {
   }
 }
 
-/* ---------- line helpers ---------- */
-
 const prefixOf = (text) => LINE_PREFIX_RE.exec(text)[1];
 const blockEol = (block) => (block.lines.find((l) => l.eol) || { eol: '\n' }).eol;
-/** Indentation for a new line: the one of the block's first line, or a tab (with `#` in a switched-off block). */
 const newLinePrefix = (block) => (block.lines[1] ? prefixOf(block.lines[1].text) : block.enabled ? '\t' : '#\t');
 
 function rewriteLine(block, index, key, op, values, quote) {
@@ -132,10 +121,7 @@ function removeLine(block, index) {
   return makeBlock(lines);
 }
 
-/**
- * Switches a block off (every line commented) or back on. Only blocks made of known filter lines are switched on, and
- * never with an empty base list (it would catch every item).
- */
+// Never switched on with an empty base list (it would catch every item).
 function setEnabled(block, enabled) {
   if (block.enabled === enabled) return block;
   if (enabled) {
@@ -150,9 +136,7 @@ function setEnabled(block, enabled) {
   return makeBlock(block.lines.map((l, i) => ({ text: i ? '#' + l.text : l.text.replace(/^([ \t]*)/, '$1#'), eol: l.eol })));
 }
 
-/* ---------- bases ---------- */
-
-/** Base list that includes items (`BaseType "A"` / `BaseType == "A"`); lists that exclude (`!=`) are left alone. */
+// Lists that exclude (`!=`) are left alone.
 const baseLineOf = (block, base) =>
   block.conditions.find(
     (c) => c.key === 'BaseType' && (c.op === '' || c.op === '==' || c.op === '=') && (base === undefined || c.values.includes(base)),
@@ -177,7 +161,7 @@ function withBase(block, base) {
   return next;
 }
 
-/** Everything a block asks of an item except its base list (two tiers with the same rules catch the same items). */
+// Two tiers with the same rules catch the same items.
 const rulesOf = (block) =>
   block.conditions
     .filter((c) => c.key !== 'BaseType')
@@ -185,18 +169,13 @@ const rulesOf = (block) =>
     .sort()
     .join(';');
 
-/**
- * Where a moved base is now: the tier it was moved from or, when a newer online version moved it, the only active tier
- * of the same type that lists it. Generated filters also repeat items in a hiding tier further down ("exhide") with the
- * same rules: then the first one in the file is the one the game uses. Tiers with different rules (area level, stack
- * size...) catch different drops, so that case is reported instead of guessed.
- */
+// Generated filters repeat items in a hiding tier further down ("exhide"); the first one in the file wins.
+// Tiers with different rules catch different drops, so that case is reported instead of guessed.
 function sourceOfBase(filter, intent, targetIndex) {
   const holds = (c) => c.kind === 'block' && c.enabled && !!baseLineOf(c, intent.base);
   const from = findTier(filter, intent.target.type, intent.from);
   if (from >= 0 && from !== targetIndex && holds(filter.chunks[from])) return { index: from };
-  // Already in the target tier (moved back to where the online filter has it): nothing to take from anywhere else,
-  // or the copy in a hiding tier further down ("exhide") would go.
+  // Already in the target tier: taking it from elsewhere would drop the "exhide" copy.
   if (holds(filter.chunks[targetIndex])) return { index: -1 };
   const found = [];
   filter.chunks.forEach((c, i) => {
@@ -206,9 +185,6 @@ function sourceOfBase(filter, intent, targetIndex) {
   return { index: found.length ? found[0] : -1 };
 }
 
-/* ---------- applying ---------- */
-
-/** One intent → { filter } or { reason } (the filter is unchanged when there is a reason). */
 function applyOne(filter, intent) {
   const index = findTier(filter, intent.target.type, intent.target.tier);
   if (index < 0) return { reason: 'tier-missing' };
@@ -258,10 +234,6 @@ function applyOne(filter, intent) {
   }
 }
 
-/**
- * Applies the intents in order on a copy of the filter.
- * @returns {{ filter: object, unresolved: { index: number, intent: object, reason: string }[] }}
- */
 function applyIntents(filter, intents) {
   let current = filter;
   const unresolved = [];

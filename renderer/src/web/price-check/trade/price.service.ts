@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { tradeSiteUrl } from '../../background/trade-site';
 import { bridge } from '../../background/bridge';
 import { ConfigService } from '../../background/config.service';
 import { I18n } from '../../i18n/i18n';
@@ -13,7 +14,7 @@ export type { BulkRow, ListingRow, NinjaRef } from './price.models';
 
 const NINJA_BASE = 'https://poe.ninja/poe2/economy';
 
-/** Runs the check: search/listings on the trade site and poe.ninja reference. One query per player action. */
+// One query per player action.
 @Injectable({ providedIn: 'root' })
 export class PriceService {
   private cfg = inject(ConfigService);
@@ -21,9 +22,7 @@ export class PriceService {
   private i18n = inject(I18n);
 
   readonly league = signal('');
-  /** Leagues available on the site (loaded when the player opens the window's selector). */
   readonly leagues = signal<{ id: string; text: string }[]>([]);
-  /** The league was chosen automatically (poe.ninja's "current" one), not by the player. */
   readonly autoLeague = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
@@ -34,24 +33,18 @@ export class PriceService {
   readonly reference = signal<NinjaRef | null>(null);
   readonly queryId = signal('');
   readonly searched = signal(false);
-  /** The site found the search too complex and it ran again simpler ("any origin" mods as normal, unchecked ones left out). */
+  // Search too complex for the site: ran again simpler ("any origin" mods as normal, unchecked ones left out).
   readonly simplified = signal(false);
-  /** Currencies (id → value in Divine) and poe.ninja rates. */
   private values = new Map<string, number>();
-  /** Price (in Divine) of the distilled emotions, for the anoint cost; loaded only when an anointed item shows up. */
   readonly oilValues = signal<Record<string, number>>({});
   private rates: Record<string, number> = {};
   private token = 0;
   private leagueFromSetting = false;
-  /** The saved league was already compared with the site list in this session. */
   private leagueChecked = false;
-  /** How many Exalted are worth 1 Divine in the chosen core currency (to show small prices). */
   readonly core = computed(() => this.cfg.config().price.coreCurrency);
 
-  /** Loads site data, league and exchange prices. Returns an error (or null). */
   async prepare(): Promise<string | null> {
-    // Site data and league go together. Like Exiled Exchange 2, poe.ninja loads in the background and the search never
-    // waits for it: where poe.ninja does not answer, the listings still show (only the value in Divine is missing).
+    // The price reference loads in the background and the search never waits for it (only the Divine value would be missing).
     const [err, lerr] = await Promise.all([this.data.load(), this.resolveLeague()]);
     if (err || lerr) return err || lerr;
     void this.loadCurrency();
@@ -67,8 +60,7 @@ export class PriceService {
     if (this.cfg.config().price.league !== wanted) return this.resolveLeague();
     if (wanted) {
       this.leagueChecked = true;
-      // A saved league that no longer exists (ended) goes back to automatic. Offline, the saved one is kept,
-      // and so is a private league "(PL12345)", which the public list never shows.
+      // An ended league goes back to automatic; offline, or a private league "(PL12345)" the public list never shows, keeps the saved one.
       if (!r.ok || !r.data.list.length || /\(PL\d+\)$/.test(wanted) || r.data.list.some((l) => l.id === wanted)) {
         this.league.set(wanted);
         this.autoLeague.set(false);
@@ -84,16 +76,13 @@ export class PriceService {
     return null;
   }
 
-  /** League selector of the window: lists the site leagues. */
   async loadLeagues(): Promise<void> {
     const r = await bridge.price.leagues();
     if (r.ok) this.leagues.set(r.data.list);
   }
 
-  /** The player chose the league: it is saved in Settings and applies to the next checks. */
   pickLeague(id: string): void {
     if (!id || id === this.league()) return;
-    // Whatever was on screen (or still on the way) belongs to the previous league.
     this.reset();
     this.league.set(id);
     this.autoLeague.set(false);
@@ -105,7 +94,6 @@ export class PriceService {
     this.cfg.patch('price', { league: id });
   }
 
-  /** When the league is chosen again in Settings. */
   syncLeague(): void {
     const wanted = this.cfg.config().price.league;
     if (wanted && wanted !== this.league()) {
@@ -113,7 +101,6 @@ export class PriceService {
       this.autoLeague.set(false);
       this.values.clear();
     } else if (!wanted && this.leagueFromSetting) {
-      // Went back to "Automatic": picks the current league again.
       this.league.set('');
       this.values.clear();
     }
@@ -133,7 +120,7 @@ export class PriceService {
     this.searched.set(false);
   }
 
-  /** Asked on every check: the main process answers from memory unless the prices are old. */
+  // The main process answers from memory unless the prices are old.
   private async loadCurrency(): Promise<void> {
     const league = this.league();
     try {
@@ -148,7 +135,7 @@ export class PriceService {
     }
   }
 
-  /** Listings already on screen when the poe.ninja prices arrive late get their value in Divine. */
+  // For listings already on screen when the prices arrive late.
   private refreshDiv(): void {
     const rows = this.listings();
     if (rows.some((x) => x.div === null)) this.listings.set(rows.map((x) => (x.div === null && x.currency ? { ...x, div: this.toDiv(x.currency, x.amount) } : x)));
@@ -159,7 +146,6 @@ export class PriceService {
     }
   }
 
-  /** Price (in Divine) of runes and soul cores by name, from poe.ninja; used in the extraction value. */
   async loadAugmentPrices(): Promise<Map<string, number>> {
     const lg = this.league();
     const out = new Map<string, number>();
@@ -171,7 +157,6 @@ export class PriceService {
     return out;
   }
 
-  /** Price (in Divine) of each catalyst by the site id (poe.ninja, Breach type). */
   async loadCatalystPrices(): Promise<Map<string, number>> {
     const out = new Map<string, number>();
     const r = await bridge.price.ninja(this.league(), 'Breach');
@@ -189,13 +174,11 @@ export class PriceService {
     this.oilValues.set(out);
   }
 
-  /** Value of `amount` units of currency `id`, in Divine. */
   toDiv(id: string, amount: number): number | null {
     const v = this.values.get(id);
     return v === undefined ? null : v * amount;
   }
 
-  /** Value in a readable unit (Divine, or the core currency for small values): number, currency id and name. */
   parts(div: number | null | undefined): { n: string; id: string; text: string } {
     const core = this.core();
     const perDiv = this.rates[core];
@@ -209,7 +192,6 @@ export class PriceService {
     return this.data.currency(id)?.image ?? '';
   }
 
-  /** "1,5 div" or "420 ex": the most readable unit, in the chosen core currency. */
   format(div: number | null | undefined): string {
     if (div == null) return '—';
     const core = this.core();
@@ -228,10 +210,7 @@ export class PriceService {
     this.retry.set(retry);
   }
 
-  /**
-   * Price fixing warning (EE2): with many listings and few in common currencies, the prices are probably jokes/fixed
-   * in cheap currencies; the player can filter only Exalted/Divine.
-   */
+  // Many listings and few in common currencies: prices are probably fixed in cheap currencies.
   readonly likelyFixed = computed(() => {
     const rows = this.listings();
     if (rows.length <= 15) return false;
@@ -239,18 +218,17 @@ export class PriceService {
     return common.length < 5;
   });
 
-  /** Whispers the seller: sends the site's ready-made message to the game chat (one message per click). */
+  // One message per click.
   whisper(row: ListingRow): void {
     if (row.whisper) bridge.price.whisper(row.whisper);
   }
 
-  /** Link to open the same search on the trade site. */
   tradeUrl(): string {
     const id = this.queryId();
-    return id ? `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(this.league())}/${id}` : '';
+    const url = `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(this.league())}/${id}`;
+    return id ? tradeSiteUrl(url, this.cfg.config().ui?.gameNames === 'pt' ? 'pt' : 'en') : '';
   }
 
-  /** Runs the plan query (item search or exchange). */
   async run(plan: PricePlan, listing: Listing): Promise<void> {
     const my = ++this.token;
     this.busy.set(true);
@@ -286,7 +264,7 @@ export class PriceService {
     if (!s.ok) return this.fail(s.error, s.retry);
     this.total.set(s.data.total);
     this.queryId.set(s.data.id);
-    // Like Exiled Exchange 2: the first two pages (10 + 10 listings) go together; the list shows as soon as the first arrives.
+    // The first two pages (10 + 10 listings) go together; the list shows as soon as the first arrives.
     const pages = [s.data.result.slice(0, 10), s.data.result.slice(10, 20)].filter((p) => p.length);
     const done: ListingRow[][] = [];
     await Promise.all(
@@ -312,16 +290,11 @@ export class PriceService {
     );
   }
 
-  /**
-   * Whisper built in the game format, for when the site does not send the ready-made text (some listings come without it).
-   * Needs the character name; without it there is no one to whisper.
-   */
   private async runBulk(plan: PricePlan, listing: Listing, my: number): Promise<void> {
     const league = this.league();
     const item = plan.bulk!;
     const core = this.cfg.config().price.coreCurrency;
     const have = [core, 'divine', 'chaos'].filter((h, i, a) => a.indexOf(h) === i && h !== item.id);
-    // poe.ninja reference (aggregated market price).
     void this.loadNinja(plan, my);
     const r = await bridge.price.exchange(league, buildExchangeQuery(item.id, have, listing));
     if (my !== this.token) return;
@@ -350,7 +323,6 @@ export class PriceService {
         div: this.toDiv(offer.exchange.currency, rate),
       });
     }
-    // Cheapest first (in Divine; without a known value goes to the end).
     rows.sort((a, b) => (a.div ?? Infinity) - (b.div ?? Infinity));
     this.bulk.set(rows.slice(0, 60));
   }

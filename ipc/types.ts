@@ -1,4 +1,3 @@
-// Contract between the main process (window.exilado, see main/src/preload.cjs) and the interface.
 import type {
   AppConfig,
   EnvInfo,
@@ -49,10 +48,9 @@ export interface HudCommand {
   type: 'prev' | 'next' | 'openRoute' | 'pause' | 'close';
 }
 
-/** Response of price requests (the main process never throws: it returns ok/error). */
+// The main process never throws: it returns ok/error.
 export type PriceReply<T> = { ok: true; data: T } | { ok: false; error: string; retry?: number };
 
-/** Trade site login: the app only knows whether there is a session and the account name shown by the site. */
 export interface TradeAuthState {
   loggedIn: boolean;
   account: string;
@@ -138,7 +136,6 @@ export interface PobLoadBuildData {
   reloaded: boolean;
 }
 
-/** One before → after row of the PoB2 comparison (main/src/pob/pob-evaluator.cjs). */
 export interface CompareMetricRow {
   key: string;
   label: string;
@@ -146,9 +143,8 @@ export interface CompareMetricRow {
   percent_delta: number | null;
   cur?: number;
   cand?: number;
-  /** Whether the change is good for the build: 'positive', 'negative' or 'neutral'. */
   direction?: string;
-  /** Resistance rows only: CAP_LOST, CAP_REACHED, BELOW_CAP_WORSENED, ... */
+  // Resistance rows only: CAP_LOST, CAP_REACHED, BELOW_CAP_WORSENED, ...
   cap_state?: string | null;
 }
 export interface ComparePresentation {
@@ -162,11 +158,9 @@ export interface ComparePresentation {
     slot?: string;
   };
   rows: CompareMetricRow[];
-  /** ExileLens 0-100 score: 50 = same as the equipped item. */
+  // 0-100 score: 50 = same as the equipped item.
   score?: number;
-  /** Resistances after the change, all four, for the full view. */
   resists?: { key: string; cur: number; cand: number; cap: number | null }[];
-  /** PoB's own full stat comparison (its item tooltip lines). */
   pob_lines?: { text: string; tone: 'positive' | 'negative' | 'neutral' }[];
   warnings?: {
     text?: string;
@@ -176,7 +170,6 @@ export interface ComparePresentation {
     metric?: string;
     values?: { cur?: number; cand?: number; cap?: number };
   }[];
-  /** ExileLens public verdict (MEANINGFUL_UPGRADE ... NOT_EVALUATED) and its English fallback name. */
   verdict: string;
   verdict_label: string;
 }
@@ -214,6 +207,7 @@ export interface CompareOverlayState {
   context?: PobContext;
   pinned?: boolean;
   seq?: number;
+  translate?: boolean;
 }
 
 export interface ExiladoPobApi {
@@ -229,13 +223,10 @@ export interface ExiladoPobApi {
   setPreset(opts: { context?: PobContext; itemSet?: string; treeSet?: string; loadout?: string }): Promise<PobReply<PobLoadBuildData>>;
   evaluate(opts: { itemRaw: string; buildPath?: string; pobPath?: string; context?: PobContext; itemSet?: string; treeSet?: string; loadout?: string; valueProfile?: string }): Promise<PobReply<PobEvaluateData>>;
   deleteXml(filePath: string): Promise<boolean>;
-  /** Gem setups and passive trees of a saved build (missing id = active build). Codes: NO_BUILD, INVALID_XML, READ_FAILED. */
+  // Missing id = active build. Codes: NO_BUILD, INVALID_XML, READ_FAILED.
   buildData(profileId?: string): Promise<PobReply<PobBuildData>>;
 }
 
-/* ---------- Build data and the player's PoB2 install (main/src/pob/pob-build-data.cjs, pob2-data.cjs) ---------- */
-
-/** One gem of a socket group, as saved by PoB2 (`nameSpec` is the English name). */
 export interface PobGemData {
   name: string;
   support: boolean;
@@ -245,7 +236,6 @@ export interface PobGemData {
   gemId: string;
 }
 
-/** Socket group (one skill and its supports). `source` is set for skills granted by an item or passive. */
 export interface PobSkillGroup {
   label: string;
   enabled: boolean;
@@ -261,7 +251,7 @@ export interface PobSkillSet {
   groups: PobSkillGroup[];
 }
 
-/** One passive tree of the build. classId = tree class integerId; ascendClassId = 1-based index in that class's ascendancies. */
+// ascendClassId = 1-based index in that class's ascendancies.
 export interface PobTreeSpec {
   id: number;
   title: string;
@@ -280,7 +270,7 @@ export interface PobBuildData {
   treeSpecs: PobTreeSpec[];
 }
 
-/** Passive tree node, trimmed for drawing. `group` = key of Pob2Tree.groups (1-based, as in tree.json). */
+// `group` = key of Pob2Tree.groups (1-based, as in tree.json).
 export interface Pob2TreeNode {
   id: number;
   group: number | null;
@@ -300,7 +290,7 @@ export interface Pob2TreeNode {
 
 export interface Pob2Tree {
   version: string;
-  /** Every tree version the install has, newest first. */
+  // Newest first.
   versions: string[];
   bounds: { minX: number; minY: number; maxX: number; maxY: number };
   constants: { orbitRadii: number[]; skillsPerOrbit: number[] };
@@ -309,7 +299,6 @@ export interface Pob2Tree {
   nodes: Record<string, Pob2TreeNode>;
 }
 
-/** Anoint recipe: a notable and its three emotions (English base names: 'Ire', 'Despair'...). */
 export interface AnointRecipe {
   id: number;
   name: string;
@@ -329,12 +318,11 @@ export interface Pob2GemInfo {
   gameId: string;
 }
 
-/** Without PoB2 installed every call answers { ok: false, code: 'POB2_MISSING' }. */
+// Without PoB2 installed every call answers { ok: false, code: 'POB2_MISSING' }.
 export interface ExiladoPob2Api {
-  /** Missing or unknown version = newest. */
+  // Missing or unknown version = newest.
   tree(version?: string): Promise<PobReply<Pob2Tree>>;
   anoints(): Promise<PobReply<{ version: string; recipes: AnointRecipe[] }>>;
-  /** Gems by English name. */
   gems(): Promise<PobReply<Record<string, Pob2GemInfo>>>;
 }
 
@@ -544,9 +532,6 @@ export interface PobTraderDetectSlotData {
   item_name?: string;
 }
 
-/* ---------- Loot Filter tab (main/src/lootfilter/) ---------- */
-
-/** Error codes of the Loot Filter tab; the tab shows a friendly text for each. */
 export type LootfilterError =
   | 'no-game-folder'
   | 'no-filter'
@@ -561,7 +546,6 @@ export interface LootfilterTarget {
   tier: string;
 }
 
-/** One change of the player, tied to a tier (`$type->… $tier->…` of the generated filter). */
 export type LootfilterIntent =
   | { type: 'set-visibility'; target: LootfilterTarget; visibility: 'Show' | 'Hide' }
   | { type: 'set-enabled'; target: LootfilterTarget; enabled: boolean }
@@ -578,7 +562,6 @@ export interface LootfilterStatus {
   changes: number;
   appliedAt: number | null;
   updateAvailable: boolean;
-  /** Changes made after the last Apply (the game does not have them yet). */
   pending: boolean;
   localName: string;
 }
@@ -599,7 +582,6 @@ export interface LootfilterTier {
   tier: string;
   visibility: 'Show' | 'Hide' | 'Minimal';
   enabled: boolean;
-  /** false when the tier cannot be changed safely (broken block or tag used twice). */
   editable: boolean;
   bases: string[];
   exactBases: boolean;
@@ -607,7 +589,6 @@ export interface LootfilterTier {
   thresholds: { key: string; op: string; value: number }[];
   style: LootfilterStyle;
   hasContinue: boolean;
-  /** Position of the block in the file (screen order inside a group follows it). */
   order: number;
 }
 
@@ -629,11 +610,9 @@ export interface ExiladoLootfilterApi {
   view(): Promise<LootfilterReply<LootfilterView>>;
   edit(intent: LootfilterIntent): Promise<LootfilterReply<LootfilterView>>;
   undo(index: number): Promise<LootfilterReply<LootfilterView>>;
-  /** Undoes every change, or only those of these kinds of tier (full `$type`). */
   reset(types?: string[]): Promise<LootfilterReply<LootfilterView>>;
   apply(): Promise<LootfilterReply<{ written: boolean; sent: boolean; unresolved: number; command: string }>>;
   fetchUpdate(): Promise<LootfilterReply<{ sent: boolean; command: string }>>;
-  /** The followed online filter got (or no longer has) a version newer than the one last applied. */
   onUpdate(cb: (s: { updateAvailable: boolean }) => void): Unsub;
 }
 
@@ -653,33 +632,30 @@ export interface ExiladoCompareApi {
   size(height: number): void;
   close(): void;
   pin(pinned: boolean): void;
-  /** Drags the card by the top bar (follows the cursor until the button is released). */
   dragStart(): void;
   dragEnd(): void;
   openFromItem(text: string): void;
+  translated(seq: number, text: string | null): void;
 }
 
 export interface ExiladoPriceApi {
   onShow(cb: (p: { text: string; locked: boolean }) => void): Unsub;
   size(height: number): void;
   close(): void;
-  /** Pins the window: it only closes with ×, Esc or unpinning (useful for a screenshot). */
   pin(on: boolean): void;
   dragStart(): void;
   dragEnd(): void;
-  /** Preview of the listing under the mouse (null = left the row); `rowTop` = top of the row in the price window, in px. */
+  // null = left the row; `rowTop` = top of the row in the price window, in px.
   tip(item: unknown | null, rowTop: number): void;
   onTip(cb: (item: unknown) => void): Unsub;
   tipSize(height: number): void;
-  /** Asks for the keyboard to type in a field (the window normally does not steal focus from the game). */
+  // The window normally does not steal focus from the game.
   focus(): void;
   blur(): void;
-  /** Kept for the whole session; `force` asks the site again. */
   leagues(
     force?: boolean,
   ): Promise<PriceReply<{ list: { id: string; text: string }[]; suggested: string }>>;
   data(): Promise<PriceReply<{ stats: unknown[]; items: unknown[]; static: unknown[] }>>;
-  /** Modifiers from the Portuguese (br) trade site, to translate items from a Portuguese client. */
   statsPt(): Promise<PriceReply<{ stats: unknown[]; items: unknown[]; static: unknown[] }>>;
   search(
     league: string,
@@ -690,17 +666,14 @@ export interface ExiladoPriceApi {
     league: string,
     query: unknown,
   ): Promise<PriceReply<{ id: string; total: number; result: unknown[] }>>;
-  /** Trade site login state; `force` asks the site now (otherwise at most once every 5 min). */
+  // `force` asks the site now (otherwise at most once every 5 min).
   authStatus(force?: boolean): Promise<PriceReply<TradeAuthState>>;
-  /** Opens the official login page in a window of the app; answers when that window closes. */
   login(): Promise<PriceReply<TradeAuthState>>;
-  /** Signs out on this computer (wipes the login window's cookies). */
   logout(): Promise<PriceReply<TradeAuthState>>;
-  /** Sends the whisper message of a listing to the game chat (one message per click). */
+  // One message per click.
   whisper(text: string): void;
-  /** Waystone modifiers of the Guide with no trade id ("Search on Trade"): written to debug.log, never silent. */
   logUnmatched(list: { id: string; text: string }[]): void;
-  /** poe.ninja prices (memory only, renewed while in use); `force` downloads now. `at` = download time. */
+  // Memory only; `force` downloads now; `at` = download time.
   ninja(
     league: string,
     type: string,
@@ -722,7 +695,6 @@ export interface ExiladoPriceApi {
           spark: number[];
         }
       >;
-      /** Items with no price in this league (name and image only). */
       unpriced?: Record<string, { name: string; image: string }>;
     } | null>
   >;
@@ -757,7 +729,7 @@ export interface ExiladoBridge {
   };
   obs: {
     status(): Promise<ObsStatus>;
-    /** OBS wants to see the open app (on/off): the main window records its own DOM only while this holds. */
+    // The main window records its own DOM only while this holds.
     onAppView(cb: (on: boolean) => void): Unsub;
     onAppSnapshot(cb: () => void): Unsub;
     appEvent(payload: { base: string; event: unknown }): void;
@@ -774,7 +746,6 @@ export interface ExiladoBridge {
     close(): void;
     size(height: number): void;
   };
-  /** Zone layouts overlay: the area to show (on opening and when the log says the player changed area). */
   layouts: {
     onShow(cb: (a: LayoutArea | null) => void): Unsub;
     onArea(cb: (a: LayoutArea | null) => void): Unsub;
@@ -782,7 +753,6 @@ export interface ExiladoBridge {
     close(): void;
     dragStart(): void;
     dragEnd(): void;
-    /** Thumbtack: pinned, the overlay only closes with × or its own key (saved in config). */
     pin(pinned: boolean): void;
     resetPosition(): void;
   };
@@ -798,14 +768,12 @@ export interface ExiladoBridge {
     size(height: number): void;
     hide(): void;
     interactive(on: boolean): void;
-    /** Opens Craft of Exile with the item (text copied from the game) already imported. */
     craftOfExile(text: string): void;
   };
   compare: ExiladoCompareApi;
   pob: ExiladoPobApi;
   pob2: ExiladoPob2Api;
 
-  // Phase 1 features: each one fills only its own interface at the end of this file.
   // --- slot: anoints ---
   anoints: ExiladoAnointsApi;
 
@@ -834,7 +802,6 @@ export interface ExiladoBridge {
     size(kind: WidgetKind, height: number): void;
     dragStart(kind: WidgetKind): void;
     dragEnd(kind: WidgetKind): void;
-    /** Back to the starting position (Settings › Overlays). */
     resetPosition(kind: WidgetKind): void;
   };
   hud: {
@@ -851,7 +818,6 @@ export interface ExiladoBridge {
   };
 }
 
-/** Status of the author's live stream (comes from the public status file on GitHub). */
 export interface ChannelStatus {
   live: boolean;
   title: string;
@@ -859,22 +825,19 @@ export interface ChannelStatus {
   viewers: number;
 }
 
-/* ---------- Phase 1 features: one interface per feature, each filled only by its own feature ---------- */
-
 // --- slot: anoints --- (Tools › Anoints)
-/** Answer of a notable click: ok = pasted in the game's search; otherwise why not. */
 export interface AnointSearchReply {
   ok: boolean;
   reason?: 'invalid' | 'busy' | 'copy-failed' | 'no-game' | 'app-only';
 }
 
 export interface ExiladoAnointsApi {
-  /** Copies the search (^(Name)$), brings the game to the front and pastes it (Ctrl+F, Ctrl+V). One click = one search. */
+  // One click = one search (Ctrl+F, Ctrl+V).
   searchInGame(text: string): Promise<AnointSearchReply>;
 }
 
 // --- slot: gems --- (gemcutting + gem setup overlay, #/gems)
-/** What the omnikey copied: a skill/support gem (gem setup) or an uncut gem (gemcutting). `token` pairs the size reply. */
+// `token` pairs the size reply.
 export interface GemsShowPayload {
   mode: 'gem' | 'uncut';
   gem?: { name: string; support: boolean; level: number | null; lang: 'en' | 'pt' };
@@ -884,33 +847,27 @@ export interface GemsShowPayload {
 
 export interface ExiladoGemsApi {
   onShow(cb: (p: GemsShowPayload) => void): Unsub;
-  /** 'prev' / 'next': the skill set keys (Settings › Hotkeys, Q / E by default) pressed while the overlay is open. */
   onKey(cb: (key: string) => void): Unsub;
-  /** Content size in page pixels; the overlay shows up after the reply with the same token. */
+  // Page pixels; the overlay shows after the reply with the same token.
   size(width: number, height: number, token: number): void;
-  /** Pastes this search into the game's search field (one click = one Ctrl+F + Ctrl+V). */
+  // One click = one Ctrl+F + Ctrl+V.
   pick(search: string): void;
   close(): void;
-  /** Drag by the top bar: the main process moves the window with the cursor until the button is released. */
   dragStart(): void;
   dragEnd(): void;
-  /** Thumbtack: pinned, the overlay only closes with × or its own key (saved in config). */
   pin(pinned: boolean): void;
-  /** Settings › Overlays "Restore": back to the starting place. */
   resetPosition(): void;
 }
 
 // --- slot: tree --- (passive tree overlay, #/tree)
-/** Sent when the tree overlay shows and when its zoom changes: page zoom and the game window height (DIP). */
 export interface TreeShow {
   zoom: number;
   gameHeight: number;
 }
 
-/** Keys registered only while the tree is visible: Q/E change tree, arrows nudge (Shift = bigger step), +/- zoom. */
 export type TreeKey = 'prev' | 'next' | 'zoomIn' | 'zoomOut' | 'up' | 'down' | 'left' | 'right' | 'upFast' | 'downFast' | 'leftFast' | 'rightFast';
 
-/** What the player set on the overlay: class start offset from the game centre (DIP), tree zoom, opacity, follow the drag, pin. */
+// Class start offset from the game centre in DIP.
 export interface TreeViewPatch {
   pos?: { x: number; y: number } | null;
   scale?: number;
@@ -919,7 +876,7 @@ export interface TreeViewPatch {
   pinned?: boolean;
 }
 
-/** The player is dragging the game's tree: move the drawing by dx/dy (DIP); end = the drag is over (save the place). */
+// dx/dy in DIP; end = the drag is over (save the place).
 export interface TreePan {
   dx: number;
   dy: number;
@@ -929,24 +886,23 @@ export interface TreePan {
 export interface ExiladoTreeApi {
   onShow(cb: (s: TreeShow) => void): Unsub;
   onKey(cb: (k: TreeKey) => void): Unsub;
-  /** Follow the drag: cursor moves while the left button is held on the game (see main/src/windowing/tree-pan.cjs). */
+  // Only the cursor and the left button state are read (main/src/windowing/tree-pan.cjs).
   onPan(cb: (p: TreePan) => void): Unsub;
-  /** Toolbar rectangles (page px): the mouse is released only over them; every other click goes to the game. */
+  // Page px: the mouse is released only over them; every other click goes to the game.
   setRects(rects: { x: number; y: number; w: number; h: number }[]): void;
   saveView(v: TreeViewPatch): void;
   close(): void;
-  /** Settings › Overlays "Restore": class start back to the game centre and zoom 100%. */
   resetPosition(): void;
 }
 
 // --- slot: stash --- (stash prices overlay, #/stash-prices)
-/** Size of the game window's inside in physical pixels (the slot table is scaled to it). game = false: no game window, the screen. */
+// Physical pixels of the game window's inside; game = false: no game window, the screen.
 export interface StashShow {
   clientW: number;
   clientH: number;
   game: boolean;
 }
-/** Rectangle in the page's CSS px. */
+// In the page's CSS px.
 export interface StashRect {
   x: number;
   y: number;
@@ -954,29 +910,23 @@ export interface StashRect {
   h: number;
 }
 export interface ExiladoStashApi {
-  /** The player pressed the key: the overlay is about to show over the game window. */
   onShow(cb: (s: StashShow) => void): Unsub;
-  /** strip: the tab buttons (the mouse is released over them); follow: the game's rune sub-tab buttons (a click there switches the tab too). */
+  // strip: the mouse is released over them; follow: a click on the game's rune sub-tab buttons switches the tab too.
   rects(rects: { strip: StashRect[]; follow: (StashRect & { tab: string })[] }): void;
-  /** Saves the chosen tab (config.stash.tab) and sends it to every window. */
   setTab(tab: string): void;
 }
 
 // --- slot: runes --- (runeshape rewards price panel, #/runes)
 export interface ExiladoRunesApi {
-  /** The player's key opened the panel (a new runeshape window: the comparison starts empty). */
   onShow(cb: (payload: null) => void): Unsub;
-  /** Content size in page pixels (the window is this times the overlay zoom). */
+  // Page pixels (the window is this times the overlay zoom).
   size(width: number, height: number): void;
   close(): void;
-  /** Drag by the top bar: the main process moves the window with the cursor until the button is released. */
   dragStart(): void;
   dragEnd(): void;
-  /** Thumbtack: pinned, the overlay only closes with × or its own key (saved in config). */
   pin(pinned: boolean): void;
-  /** Settings › Overlays "Restore": back to the starting place. */
   resetPosition(): void;
-  /** The search box was clicked: the window takes the keyboard (blur gives it back to the game). False when Windows refused. */
+  // False when Windows refused.
   focus(): Promise<boolean>;
   blur(): void;
 }

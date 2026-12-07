@@ -1,4 +1,3 @@
-// History of what was applied; a click goes back.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { I18n, TPipe } from '../i18n/i18n';
 import { CraftState } from './craft.state';
@@ -22,7 +21,6 @@ export class CraftHistoryComponent {
     return named + (m?.[2] ?? '');
   }
 
-  /** Returns the item to the state before step `i` (0 = the oldest). */
   protected undoTo(i: number): void {
     this.state.undoTo(i);
   }

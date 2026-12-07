@@ -1,30 +1,20 @@
 'use strict';
-/**
- * LogWatcher — "tail" of the Path of Exile 2 Client.txt.
- *
- * Only reads the log file the game itself writes to disk (a practice
- * accepted by GGG). No interaction with the game process.
- *
- * Emitted events (through the callback):
- *   { type: 'area',  areaId, areaLevel, seed, time, initial }
- *   { type: 'level', character, className, level, time, initial }
- *   { type: 'login', time, initial }
- *   { type: 'status', file, ok, error }
- */
+// Only reads the Client.txt the game writes to disk; no interaction with the game process.
 const fs = require('node:fs');
+const { StringDecoder } = require('node:string_decoder');
 
 const BACKSCAN_BYTES = 3 * 1024 * 1024;
 const POLL_MS = 500;
 
-const RE_AREA = /Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?/;
+// Anchored on the "] " of system lines, so a chat message quoting the same text does not count.
+const RE_AREA = /\] Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?/;
 const RE_LEVEL = /\] : (.+?) \(([^)]+)\) is now level (\d+)/;
-// "Connected to xxx.login.pathofexile2.com" (login/character selection) or log opening (game started).
-// "] : Name has been slain." / "has committed suicide." (character death)
+// Login screen, game start (log opening) and character death lines.
 const RE_DEATH = /] : (.+?) (?:has been slain|has committed suicide).?$/;
-const RE_LOGIN = /connected to [^ ]*\.login\.|\*{5} LOG FILE OPENING/i;
+const RE_LOGIN = /\] connected to [^ ]*\.login\.|^[\d/: ]*\*{5} LOG FILE OPENING/i;
 const RE_TIME = /^(\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2})/;
 
-// Bugged area IDs in PoE2 (same fix used by Exile-UI).
+// Bugged area IDs in PoE2.
 const BUGGED_IDS = { c_g2_9_2_: 'c_g2_9_2', c_g3_16_: 'c_g3_16' };
 
 function parseLine(line) {
@@ -51,6 +41,7 @@ class LogWatcher {
     this.file = null;
     this.offset = 0;
     this.partial = '';
+    this.decoder = null;
     this.timer = null;
     this.reading = false;
     this.character = '';
@@ -64,6 +55,7 @@ class LogWatcher {
     this.stop();
     this.file = file;
     this.partial = '';
+    this.decoder = null;
     if (!file) {
       this.emit({ type: 'status', file: null, ok: false, error: 'not-found' });
       return;
@@ -78,7 +70,6 @@ class LogWatcher {
     this.timer = setInterval(() => this.poll(), POLL_MS);
   }
 
-  /** Recovers the current state from the history and starts following the file from its end. */
   recover() {
     const { size } = fs.statSync(this.file);
     this.backscan(size);
@@ -91,7 +82,6 @@ class LogWatcher {
     this.timer = null;
   }
 
-  /** Reads the end of the file to recover the current area and level. */
   backscan(size) {
     const start = Math.max(0, size - BACKSCAN_BYTES);
     const len = size - start;
@@ -137,6 +127,7 @@ class LogWatcher {
         // File was recreated/truncated (e.g. LatestClient.txt in a new session).
         this.offset = 0;
         this.partial = '';
+        this.decoder = null;
       }
       if (st.size === this.offset) return;
       const len = st.size - this.offset;
@@ -148,7 +139,9 @@ class LogWatcher {
         fs.closeSync(fd);
       }
       this.offset = st.size;
-      const text = this.partial + buf.toString('utf8');
+      // A letter split between two reads (e.g. "ã") is completed on the next read.
+      this.decoder ??= new StringDecoder('utf8');
+      const text = this.partial + this.decoder.write(buf);
       const lines = text.split(/\r?\n/);
       this.partial = lines.pop() || '';
       for (const line of lines) {

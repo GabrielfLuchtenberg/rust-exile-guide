@@ -1,5 +1,3 @@
-// Loot Filter tab: the English-only notice, finding the game folder and the followed online filter, the header actions
-// (search, filter, fetch update, apply) and the side menu of groups; the lists are in their own components.
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
@@ -27,7 +25,6 @@ export class LootfilterComponent implements OnInit {
   protected readonly CHANGES = CHANGES;
   protected readonly HELP = HELP;
 
-  /** "Your changes" on top, then the filter groups by section, each with the picture of one of its items. */
   protected readonly navItems = computed<SideNavItem[]>(() => [
     { id: HELP, icon: 'help', label: 'lf.howTo' },
     { id: CHANGES, icon: 'list', label: 'lf.changes', count: this.state.view()?.intents.length ?? 0 },
@@ -41,7 +38,6 @@ export class LootfilterComponent implements OnInit {
     })),
   ]);
 
-  /** Picture of the first item of the group that has one ('' = the group icon). */
   protected groupImage(g: FilterGroup): string {
     for (const t of g.tiers) for (const b of t.bases) {
       const src = this.state.icons.get(b);
@@ -54,7 +50,6 @@ export class LootfilterComponent implements OnInit {
     (this.state.status()?.online ?? []).map((f) => ({ value: f.file, label: f.version ? `${f.name} (${f.version})` : f.name })),
   );
 
-  /** "applied at 14:32" or "not applied yet". */
   protected readonly appliedText = computed(() => {
     const at = this.state.status()?.appliedAt;
     if (!at) return this.i18n.t('lf.neverApplied');

@@ -1,11 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { bridge } from '../../background/bridge';
 
-/**
- * Numeric field of the price check. The window never steals focus from the game, so the field is read-only:
- * the mouse wheel changes the value (Shift = by 10), dragging up/down too, and a simple click
- * opens it for typing (then focus returns to the game on Enter). Same as Exiled Exchange 2.
- */
+// The window never steals focus from the game, so the field is read-only: wheel/drag change it (Shift = 10), a click opens it for typing.
 @Component({
   selector: 'app-num',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,7 +105,7 @@ export class NumFieldComponent {
     el.select();
   }
 
-  /** Enter: finishes typing and gives focus back to the game. */
+  // Gives focus back to the game.
   protected done(ev: Event): void {
     const el = ev.target as HTMLInputElement;
     el.dispatchEvent(new Event('change'));

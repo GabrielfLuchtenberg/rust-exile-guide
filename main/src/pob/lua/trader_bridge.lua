@@ -1,7 +1,4 @@
--- Headless PoB2 trade upgrade bridge.
--- Ports PoB2's TradeQueryGenerator, TradeQueryRequests and TradeQuery logic into the live
--- PoB2 Lua state without changing the equipped items or the build file.
--- Over 800 lines on purpose: it mirrors PoB2's own trade files so it can be compared with them when PoB2 changes.
+-- Headless PoB2 trade upgrade bridge, ported from PoB2's TradeQuery files; never changes the build.
 
 local dkjson = require("dkjson")
 local tradeHelpers = LoadModule("Classes/TradeHelpers")
@@ -1524,7 +1521,6 @@ function M.evaluate_results(params)
 					local ehp_delta = sanitize_number(new_ehp - base_ehp)
 					local ehp_pct = base_ehp > 0 and sanitize_number((new_ehp / base_ehp - 1) * 100) or 0
 
-					-- Collect exact PoB2 stat comparison tooltip lines
 					local compare_lines = {}
 					local collector = {
 						AddLine = function(_self, _size, text)
@@ -1662,8 +1658,7 @@ function M.parse_url(params)
 	}
 end
 
--- Full PoB stat comparison (the same lines PoB shows in its item tooltip) for one item in one slot.
--- Read-only: GetMiscCalculator works on a copy, the build itself is not changed.
+-- PoB's tooltip comparison for one item in one slot; read-only (GetMiscCalculator works on a copy).
 function M.compare_lines(params)
 	local raw = tostring(params.item_raw or "")
 	local slot_name = tostring(params.slot_name or "")

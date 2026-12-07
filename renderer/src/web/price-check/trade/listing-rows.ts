@@ -1,19 +1,14 @@
-// Turns the trade site's listings into the rows of the price window. Pure functions (no Angular, no network).
 import { cleanMarkup, toTip } from './price-tip';
 import type { FetchedItem, ListingRow } from './price.models';
 
-/** What the row builder needs from the price service. */
 export interface ListingContext {
-  /** The player's account name (Settings), to mark their own listings. */
   accountName: string;
   league: string;
-  /** Interface language (dates in the player's language). */
   lang: string;
   currency(id: string): { text: string; image: string } | undefined;
   toDiv(id: string, amount: number): number | null;
 }
 
-/** "5 min ago", "3 h ago"... in the interface language. */
 export function timeAgo(iso: string, lang: string): string {
   const ms = Date.now() - new Date(iso).getTime();
   const rtf = new Intl.RelativeTimeFormat(lang === 'en' ? 'en' : 'pt-BR', { numeric: 'auto', style: 'short' });
@@ -29,7 +24,7 @@ export function sellerStatus(a: { online?: { status?: string } | null }): 'onlin
   return a.online ? (a.online.status === 'afk' ? 'afk' : 'online') : 'offline';
 }
 
-/** Whisper written by us when the site does not send its own (same text the site uses). */
+// Used when the site does not send its own (same text the site uses).
 function buildWhisper(r: FetchedItem, price: { amount: number; currency: string } | undefined, currencyText: string | undefined, league: string): string {
   const ign = r.listing.account.lastCharacterName;
   const name = r.item.name || r.item.typeLine || r.item.baseType;
@@ -74,7 +69,6 @@ export function toListingRows(items: FetchedItem[], ctx: ListingContext): Listin
   });
 }
 
-/** Merges repeated listings of the same seller at the same price. */
 export function groupListings(rows: ListingRow[]): ListingRow[] {
   const out: ListingRow[] = [];
   for (const r of rows) {

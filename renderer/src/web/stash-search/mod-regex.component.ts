@@ -14,7 +14,7 @@ import { ModRegexSavedComponent } from './mod-regex-saved.component';
 import { VENDOR_CLASSES, VENDOR_GROUPS, VendorOption, optPattern } from './vendor-regex';
 
 const ATTRS = ['str', 'dex', 'int', 'str_dex', 'str_int', 'dex_int'];
-/** Item classes of the base builder: the vendor ones plus those only found as drops. */
+// The vendor classes plus those only found as drops.
 const BASE_CLASSES: VendorOption[] = [
   ...VENDOR_CLASSES.flatMap((g) => g.options),
   { id: 'jewels', en: 'Jewels', pt: 'Joias', pattern: 's: je', ptPattern: 'm: jo' },
@@ -24,10 +24,7 @@ const BASE_CLASSES: VendorOption[] = [
 ];
 const RARITIES: Record<ModKind, string[]> = { tablet: ['rare', 'magic', 'normal'], relic: [], base: ['rare', 'magic', 'normal'] };
 
-/**
- * Regex builder for tablets, relics and item bases, with its own saved list.
- * Like the other builders it only copies the search to the clipboard.
- */
+// Like the other builders it only copies the search to the clipboard.
 @Component({
   selector: 'app-mod-regex',
   imports: [TPipe, IconComponent, SelectComponent, ModRegexSavedComponent, PageHeadComponent, RegexSumBarComponent],
@@ -50,13 +47,11 @@ export class ModRegexComponent implements OnInit {
     { id: 'create', label: 'regex.tab.create' },
   ];
 
-  /** Opens on Saved when this category already has searches. */
   ngOnInit(): void {
     if (this.state.openCreate() !== this.kind() && this.cfg.config().regex.saved.some((s) => s.kind === this.kind())) this.tab.set('saved');
   }
 
   constructor() {
-    // "Customize" of a saved search (here or on the vendor Saved page): opens Create with its name.
     effect(() => {
       if (this.state.openCreate() !== this.kind()) return;
       this.state.openCreate.set(null);
@@ -79,14 +74,12 @@ export class ModRegexComponent implements OnInit {
     return RARITIES[this.kind()].map((id) => group!.options.find((o) => o.id === id)!);
   });
 
-  /** Icon on the type/base buttons: the item class icon for bases, the category icon otherwise. */
   protected readonly baseIcon = computed(() => (this.kind() === 'base' ? CLASS_ICON[this.sel().cls] || 'bag' : this.kind() === 'tablet' ? 'layers' : 'gem'));
 
   protected name(o: { en: string; pt: string }): string {
     return this.lang() === 'pt' ? o.pt : o.en;
   }
 
-  /** Short label of a tablet or relic type (the full name is long and repeated). */
   protected typeName(b: RegexBase): string {
     return this.name(b)
       .replace(/^Relíquia: |^Tábua (de |do |da )?| (Tablet|Relic)$/g, '')
@@ -94,7 +87,6 @@ export class ModRegexComponent implements OnInit {
   }
 
   protected readonly baseQuery = signal('');
-  /** Armour classes split their bases by attribute. */
   protected readonly hasAttrs = computed(() => this.kind() === 'base' && !!this.data()?.bases.some((b) => b.sub));
   protected readonly usedAttrs = computed(() => ATTRS.filter((a) => this.data()?.bases.some((b) => b.sub === a)));
   protected readonly baseList = computed(() => {
@@ -109,7 +101,6 @@ export class ModRegexComponent implements OnInit {
     const d = this.data();
     return d ? statLines(d) : [];
   });
-  /** Only the stats the chosen types, bases or attribute can have. */
   private readonly possible = computed(() => {
     const subs = new Set(this.chosenBases().map((b) => b.sub).filter(Boolean));
     if (!subs.size && this.sel().attr) subs.add(this.sel().attr);
@@ -194,12 +185,11 @@ export class ModRegexComponent implements OnInit {
     this.state.patch(this.kind(), { mods });
   }
 
-  /** True when every modifier of the group is checked. */
   protected groupOn(list: StatLine[]): boolean {
     return list.length > 0 && list.every((l) => l.key in this.sel().mods);
   }
 
-  /** "Check all" / "None" for a prefix or suffix group (keeps the minimums already typed). */
+  // Keeps the minimums already typed.
   protected toggleGroup(list: StatLine[]): void {
     const mods = { ...this.sel().mods };
     if (this.groupOn(list)) list.forEach((l) => delete mods[l.key]);
@@ -223,7 +213,6 @@ export class ModRegexComponent implements OnInit {
     return Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
   }
 
-  /** Something chosen (shows "Clear selection" in the title). */
   protected readonly hasSelection = computed(() => {
     const s = this.sel();
     return !!(s.bases.length || s.rarity.length || Object.keys(s.mods).length || s.minUses || s.minItemLevel || s.attr);
@@ -248,7 +237,6 @@ export class ModRegexComponent implements OnInit {
     return [short(head, ', '), short(mods, ' + ')].filter(Boolean).join(' — ').slice(0, 80) || this.category();
   });
 
-  /** Chosen items as removable tags: types/bases, rarity, levels and modifiers (with the minimum). */
   protected readonly chips = computed<SumChip[]>(() => {
     const s = this.sel();
     const min = this.i18n.t('regex.mod.min');
@@ -290,11 +278,10 @@ export class ModRegexComponent implements OnInit {
     if (!text || this.result().over) return;
     const name = this.saveName().trim() || this.suggestedName();
     const sel = { ...this.sel() };
-    // Opened with "Customize": updates that saved search (keeping its star unless "Save and favorite").
+    // Opened with "Customize": update that search (keeping its star unless "Save and favorite").
     const from = this.state.fromSaved();
     const prev = from?.kind === this.kind() ? this.cfg.config().regex.saved.find((s) => s.id === from.id) : undefined;
-    // Saving the same search again updates it instead of adding a copy; a different search after a save is a new one
-    // (only a search opened with "Customize" is updated whatever changed).
+    // Saving the same search again updates it; a different one after a save is new (only "Customize" updates whatever changed).
     const fromId = prev && (prev.id !== this.state.justSavedId || prev.variants[0] === text) ? prev.id : null;
     const id = fromId ?? crypto.randomUUID();
     this.cfg.update((c) => {

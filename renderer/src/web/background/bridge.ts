@@ -4,7 +4,6 @@ import type { AppConfig } from './models';
 
 export type * from '../../../../ipc/types';
 
-/** Browser implementation (ng serve without Electron) to develop the interface. */
 function browserFallback(): ExiladoBridge {
   const noop = () => () => {};
   const read = <T>(k: string): T | null => {
@@ -89,7 +88,7 @@ function browserFallback(): ExiladoBridge {
       interactive: () => {},
       craftOfExile: () => {},
     },
-    compare: { onState: noop, size: () => {}, close: () => {}, pin: () => {}, dragStart: () => {}, dragEnd: () => {}, openFromItem: () => {} },
+    compare: { onState: noop, size: () => {}, close: () => {}, pin: () => {}, dragStart: () => {}, dragEnd: () => {}, openFromItem: () => {}, translated: () => {} },
     pob: {
       status: async () => ({ state: 'idle', running: false, pid: null, pobPath: '', buildPath: '', lastError: '' }),
       onStatus: noop,
@@ -105,21 +104,19 @@ function browserFallback(): ExiladoBridge {
       deleteXml: async () => false,
       buildData: async () => ({ ok: false, error: appOnly(), code: 'APP_ONLY' }),
     },
-    // The player's PoB2 install is only reachable from the app.
     pob2: {
       tree: async () => ({ ok: false, error: appOnly(), code: 'APP_ONLY' }),
       anoints: async () => ({ ok: false, error: appOnly(), code: 'APP_ONLY' }),
       gems: async () => ({ ok: false, error: appOnly(), code: 'APP_ONLY' }),
     },
 
-    // Phase 1 features: browser fallbacks, each filled only by its own feature.
     // --- slot: anoints ---
     anoints: {
       searchInGame: async () => ({ ok: false, reason: 'app-only' as const }),
     },
 
     // --- slot: gems ---
-    // Browser test only: #/gems?demo=1 (gem setup) or #/gems?demo=1&mode=uncut&type=spirit (gemcutting), with sample data.
+    // Browser test: #/gems?demo=1 or #/gems?demo=1&mode=uncut&type=spirit.
     gems: {
       onShow: (cb) => {
         const q = new URLSearchParams(location.hash.split('?')[1] || '');
@@ -143,7 +140,7 @@ function browserFallback(): ExiladoBridge {
     },
 
     // --- slot: tree ---
-    // Browser test only (#/tree?demo=1): the page fills the window and the keys come from the page itself.
+    // Browser test: #/tree?demo=1.
     tree: {
       onShow: (cb) => {
         const fire = () => cb({ zoom: 1, gameHeight: window.innerHeight });
@@ -160,7 +157,6 @@ function browserFallback(): ExiladoBridge {
         window.addEventListener('keydown', fn);
         return () => window.removeEventListener('keydown', fn);
       },
-      // No game to follow in the browser: the drawing moves only by the toolbar's handle.
       onPan: () => () => {},
       setRects: () => {},
       saveView: () => {},
@@ -169,7 +165,7 @@ function browserFallback(): ExiladoBridge {
     },
 
     // --- slot: stash ---
-    // Browser test only: #/stash-prices?demo=1 draws sample prices over a 1920x1080 frame.
+    // Browser test: #/stash-prices?demo=1 draws sample prices over a 1920x1080 frame.
     stash: {
       onShow: (cb) => {
         if (/[?&]demo=1/.test(location.hash)) setTimeout(() => cb({ clientW: 1920, clientH: 1080, game: false }), 0);
@@ -180,7 +176,7 @@ function browserFallback(): ExiladoBridge {
     },
 
     // --- slot: runes ---
-    // Browser test: #/runes opens once by itself (#/runes?demo=1 uses sample prices, see runes-overlay.component).
+    // Browser test: #/runes?demo=1 uses sample prices.
     runes: {
       onShow: (cb) => {
         setTimeout(() => cb(null), 0);
@@ -196,7 +192,6 @@ function browserFallback(): ExiladoBridge {
       blur: () => {},
     },
 
-    // The loot filter lives in the game folder: in the browser there is none.
     lootfilter: {
       status: async () => ({ error: 'no-game-folder' as const }),
       pickFolder: async () => ({ error: 'no-game-folder' as const }),

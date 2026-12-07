@@ -9,7 +9,7 @@ import { SelectComponent, type SelectOption } from '../ui/select.component';
 import { I18n, TPipe } from '../i18n/i18n';
 import { SettingsState } from './settings.state';
 
-/** Private league names on the trade site, e.g. "My League (PL12345)". */
+// e.g. "My League (PL12345)"
 const PRIVATE_LEAGUE = /\(PL\d+\)\s*$/;
 
 @Component({
@@ -34,7 +34,6 @@ export class SettingsPriceComponent {
   ]);
   protected readonly listingOptions = computed<SelectOption[]>(() => this.listingModes.map((m) => ({ value: m, label: this.i18n.t('price.listing.' + m) })));
   private priceData = inject(PriceDataService);
-  /** Low-price currency, with the game's own icon once the trade data is loaded. */
   protected readonly coreOptions = computed<SelectOption[]>(() => {
     this.priceData.loaded();
     return [
@@ -42,10 +41,7 @@ export class SettingsPriceComponent {
       { value: 'chaos', label: 'Chaos Orb', image: this.priceData.currency('chaos')?.image || undefined },
     ];
   });
-  /**
-   * The private league field shows a league typed by hand, never one picked from the list above: once the trade leagues
-   * are loaded, anything not in that list; before that (or offline), only names in the private format "(PL12345)".
-   */
+  // Only hand-typed leagues: anything not in the loaded list, or before that only the "(PL12345)" format.
   protected readonly privateLeague = computed(() => {
     const league = this.state.c().price.league;
     if (!league) return '';
@@ -53,7 +49,6 @@ export class SettingsPriceComponent {
     return listed.length ? (listed.some((l) => l.id === league) ? '' : league) : PRIVATE_LEAGUE.test(league) ? league : '';
   });
 
-  /** Trade site login (official page in a window of the app). null = not known yet. */
   protected readonly auth = signal<TradeAuthState | null>(null);
   protected readonly authBusy = signal(false);
   protected readonly authError = signal('');
@@ -61,7 +56,7 @@ export class SettingsPriceComponent {
   constructor() {
     void this.loadLeagues();
     void this.loadAuth();
-    // Currency icons come from the trade site data: only fetched while the price check is on (also when turned on here).
+    // Currency icons come from the trade data: fetched only while the price check is on.
     effect(() => {
       if (this.state.c().price.enabled) void this.priceData.load();
     });
@@ -90,7 +85,6 @@ export class SettingsPriceComponent {
     else this.authError.set(r.error);
   }
 
-  /** Trade site leagues (to choose in Price). */
   protected async loadLeagues(): Promise<void> {
     const r = await bridge.price.leagues();
     if (r.ok) {

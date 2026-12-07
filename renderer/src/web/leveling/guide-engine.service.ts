@@ -9,10 +9,6 @@ import type { FlatStep } from '../background/models';
 const MANUAL_GRACE_MS = 2000;
 const SYNC_LOOKAHEAD = 8;
 
-/**
- * GuideEngine — guide pages, conditions (league start / optionals),
- * automatic advance by the log areaID and persisted progress.
- */
 @Injectable({ providedIn: 'root' })
 export class GuideEngine {
   private data = inject(DataService);
@@ -22,16 +18,13 @@ export class GuideEngine {
 
   private readonly currentId = signal<string | null>(null);
   private lastManual = 0;
-  /** The last step was completed (there is no next step to move to). */
   private readonly ended = signal(false);
-  /** Allows going back to a previous act (opened the app or switched characters). */
+  // Only after opening the app or switching characters.
   private allowBackward = true;
-  /** After dying, the next area is just the respawn (town or checkpoint). */
   private respawnPending = 0;
-  /** Last area seen: the game regenerates the same area on "Respawn at checkpoint" and on reload. */
+  // The game regenerates the same area on "Respawn at checkpoint" and on reload.
   private lastAreaId: string | null = null;
 
-  /** Steps visible under the current settings. */
   readonly steps = computed<FlatStep[]>(() => {
     const g = this.cfg.config().guide;
     return this.data.allSteps().filter((s) => {
@@ -123,7 +116,6 @@ export class GuideEngine {
     this.state.update((s) => (s.guide.stepId = step.id), true);
   }
 
-  /** Called for each area coming from the log (initial = recovered from history when the app opens). */
   private onArea(areaId: string, initial: boolean): void {
     const prevArea = this.lastAreaId;
     this.lastAreaId = areaId;
@@ -142,8 +134,7 @@ export class GuideEngine {
     const cur = this.current();
     if (!cur) return;
 
-    // Arrived at the destination of the last step, or went past its act (next act not in the guide yet, or the
-    // endgame town): the campaign is over. Also when the app opens there.
+    // At the last step's destination or past its act (no guide yet, or endgame town): campaign over.
     const reached = this.data.actOf(areaId);
     if (this.isLast() && (cur.target === areaId || (!!reached && reached > cur.act))) {
       this.setEnded(true);
@@ -155,9 +146,7 @@ export class GuideEngine {
       return;
     }
 
-    // Character in another act (e.g. logged into one already in Act 3): jumps to that act.
-    // Backwards only when the app opens or after a login, so progress is not undone
-    // when the player takes a waypoint back to a previous act.
+    // Backwards only on app open or after login, so a waypoint back to an earlier act does not undo progress.
     const act = this.data.actOf(areaId);
     if (act && act <= CAMPAIGN_ACTS && act !== cur.act && (act > cur.act || backward)) {
       const steps = this.steps();
@@ -176,8 +165,7 @@ export class GuideEngine {
     }
     if (initial) return;
 
-    // Syncs if the player skipped stages: looks ahead for a step that happens in this area.
-    // Towns/hideout are ignored, since the player returns to them all the time.
+    // Skipped stages: look ahead for a step in this area (towns are ignored, the player returns to them all the time).
     if (this.data.isTown(areaId) || cur.area === areaId) return;
     const steps = this.steps();
     const start = this.index();

@@ -17,7 +17,6 @@ import { AnointsComponent } from '../anoints/anoints.component';
 type Tab = 'alarm' | 'notes' | 'trades' | 'macros' | 'craft' | 'anoints' | 'profit';
 const TAB_IDS: Tab[] = ['macros', 'craft', 'anoints', 'profit', 'alarm', 'notes', 'trades'];
 
-/** Tools tab: side menu (shared app-side-nav) with Macros, Craft, Profit Calculator, Alarms, Notes and Trades. Opens on one of them with ?tab=alarm etc. */
 @Component({
   selector: 'app-tools',
   imports: [SideNavComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent, AnointsComponent],
@@ -26,7 +25,7 @@ const TAB_IDS: Tab[] = ['macros', 'craft', 'anoints', 'profit', 'alarm', 'notes'
   styleUrl: './tools.component.scss',
 })
 export class ToolsComponent {
-  /** Instantiates the service here too so the alarms show on the tab card. */
+  // Injected here too so the alarms show on the tab card.
   protected tools = inject(ToolsService);
 
   protected readonly tab = signal<Tab>('macros');
@@ -47,13 +46,13 @@ export class ToolsComponent {
 
   constructor() {
     const router = inject(Router);
-    // Craft icons and prices start arriving as soon as the Tools tab opens (Craft is usually the next tab).
+    // Craft icons and prices start loading here (Craft is usually the next tab).
     inject(CraftDataService).loadPrices();
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe((p) => {
         const t = p.get('tab');
-        // The PoB2 Upgrader is its own top tab now; old links (?tab=pob) go there, keeping the page (?sub=).
+        // Old ?tab=pob links go to the Upgrader tab, keeping ?sub=.
         if (t === 'pob') {
           const sub = p.get('sub');
           void router.navigate(['/upgrader'], { queryParams: sub ? { sub } : {}, replaceUrl: true });

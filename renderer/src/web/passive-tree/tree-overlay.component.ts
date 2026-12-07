@@ -16,13 +16,10 @@ type Point = { x: number; y: number };
 const SCALE_MIN = 0.3;
 const SCALE_MAX = 4;
 const ZOOM_STEP = 1.08;
-/** Arrow keys move the drawing this many screen pixels (DIP); with Shift, the bigger step. */
+// Screen pixels (DIP).
 const NUDGE = 1;
 const NUDGE_FAST = 10;
-/**
- * After a local move or zoom, a config broadcast this recent still carries the place from before (the main process
- * saves after a short pause): its pos/scale are ignored so the drawing does not jump back for a frame.
- */
+// The main process saves after a short pause, so a config broadcast this recent still has the old place: ignored so the drawing does not jump back.
 const LOCAL_VIEW_WINS_MS = 600;
 
 const ARROWS: Partial<Record<TreeKey, Point>> = {
@@ -36,7 +33,6 @@ const ARROWS: Partial<Record<TreeKey, Point>> = {
   rightFast: { x: NUDGE_FAST, y: 0 },
 };
 
-/** PoB2 reply codes → friendly text. */
 function messageKey(code: string | undefined): string | null {
   if (code === 'NO_BUILD') return 'pob2.noBuild';
   if (code === 'POB2_MISSING') return 'pob2.missing';
@@ -45,11 +41,7 @@ function messageKey(code: string | undefined): string | null {
   return null;
 }
 
-/**
- * PoB2 passive tree over the game (#/tree): the active build's tree drawn once per change on a canvas the size of the
- * game window (green = new, white = kept, red = removed against the tree before). The window lets every click through
- * except on the toolbar; the player lines the drawing up with the game's tree by hand. Nothing is read from the screen.
- */
+// Every click passes through except on the toolbar; the player lines it up by hand. Nothing is read from the screen.
 @Component({
   selector: 'app-tree-overlay',
   imports: [TPipe],
@@ -63,7 +55,6 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
   private pob = inject(PobService);
   private i18n = inject(I18n);
 
-  /** Bar keys chosen in Settings › Hotkeys, as shown in the buttons' tooltips and in the help text. */
   protected readonly keys = computed(() => {
     const hk = this.cfg.config().hotkeys;
     return {
@@ -79,7 +70,6 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
   private readonly toolbar = viewChild.required<ElementRef<HTMLElement>>('tb');
 
   protected readonly dots = [[2, 2], [6, 2], [10, 2], [2, 6], [6, 6], [10, 6], [2, 10], [6, 10], [10, 10]];
-  /** Browser test only (#/tree?demo=1). */
   private readonly demo = !bridge.isElectron && new URLSearchParams(location.hash.split('?')[1] ?? '').get('demo') === '1';
 
   private readonly show = signal<TreeShow>({ zoom: 1, gameHeight: 1080 });
@@ -91,18 +81,15 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
   private readonly errorKey = signal<string | null>(null);
   private readonly errorText = signal('');
   protected readonly ascView = signal(false);
-  /** Class start offset from the window centre (DIP); null = centre. Saved in config.tree.pos. */
+  // Offset from the window centre in DIP; null = centre.
   private readonly pos = signal<Point | null>(null);
-  /** Ascendancy view offset (DIP), kept for this session only. */
+  // DIP, this session only.
   private readonly ascPos = signal<Point>({ x: 0, y: 0 });
   protected readonly scale = signal(1);
   protected readonly opacity = signal(TREE_OPACITY_DEFAULT);
   protected readonly dragging = signal(false);
-  /** Follow the drag (padlock): the drawing pans with the game's tree. Saved in config.tree.follow. */
   protected readonly follow = signal(true);
-  /** Thumbtack: a quick Esc and other overlays opening leave the tree open. Saved in config.tree.pinned. */
   protected readonly pinned = signal(false);
-  /** "How to use" paragraph under the legend: open while the tree was never lined up, then only by the ? button. */
   protected readonly help = signal(true);
 
   protected readonly opacityMin = TREE_OPACITY_MIN;
@@ -111,7 +98,7 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
   private loadSeq = 0;
   private drag: { x: number; y: number; from: Point } | null = null;
   private lastCfgTree = '';
-  /** When the player last moved or zoomed the drawing here (ms; see LOCAL_VIEW_WINS_MS). */
+  // ms; see LOCAL_VIEW_WINS_MS.
   private localViewAt = 0;
   private raf = 0;
   private rectsRaf = 0;
@@ -122,7 +109,6 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
   private readonly spec = computed(() => this.specs()[this.index()] ?? null);
   private readonly prevSpec = computed(() => (this.index() > 0 ? (this.specs()[this.index() - 1] ?? null) : null));
 
-  /** Ascendancy of the shown tree (from its nodes; the class's ascendancy when it has none yet). */
   private readonly ascendancy = computed(() => {
     const t = this.tree();
     const s = this.spec();
@@ -172,12 +158,11 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
       bridge.tree.onKey((k) => this.onKey(k)),
       bridge.tree.onPan((p) => this.onPan(p)),
     );
-    // Settings (opacity, Restore) or the saved view changed outside this window: take the fields that changed.
     effect(() => {
       const t = this.cfg.config().tree;
       untracked(() => this.adoptConfig(t, false));
     });
-    // One paint per change (tree, view, size), never per frame.
+    // One paint per change, never per frame.
     effect(() => {
       const vp = this.viewport();
       const sc = this.scene();
@@ -193,7 +178,7 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     return {
       width: w,
       height: h,
-      // Exile-UI: game height / 10000 screen pixels per tree unit, times the player's zoom; in page px (÷ page zoom).
+      // game height / 10000 screen px per tree unit, times the zoom, in page px.
       unit: ((show.gameHeight / 10000) * this.scale()) / show.zoom,
       x: w / 2 + off.x / show.zoom,
       y: h / 2 + off.y / show.zoom,
@@ -218,7 +203,6 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
 
   private readonly onResize = () => {
     this.size.set({ w: window.innerWidth, h: window.innerHeight });
-    // The toolbar stays centred: a new window size moves it without resizing it.
     if (this.viewReady) this.sendRects();
   };
 
@@ -232,7 +216,6 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     void this.load();
   }
 
-  /** Takes the saved view; `all` on opening, otherwise only the fields that changed since the last config seen. */
   private adoptConfig(t: { pos?: Point | null; scale?: number; opacity?: number; follow?: boolean; pinned?: boolean } | undefined, all: boolean): void {
     const prev = JSON.parse(this.lastCfgTree || '{}') as typeof t & object;
     this.lastCfgTree = JSON.stringify(t ?? {});
@@ -246,7 +229,7 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     if (changed('pinned')) this.pinned.set(t.pinned === true);
   }
 
-  /** Build and tree again on every opening (the player may have changed build in the app). */
+  // Every opening: the player may have changed build in the app.
   private async load(): Promise<void> {
     const seq = ++this.loadSeq;
     this.errorKey.set(null);
@@ -257,7 +240,6 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     if (!res.ok) return this.fail(messageKey(res.code), res.error);
     const specs = res.data.treeSpecs;
     if (!specs.length) return this.fail('treeov.noTrees', '');
-    // Same build and same number of trees: stay on the tree the player was looking at.
     const keep = res.data.profileId === this.profileId && specs.length === this.specs().length;
     this.profileId = res.data.profileId;
     this.specs.set(specs);
@@ -276,7 +258,6 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     this.loading.set(false);
   }
 
-  /** Passive tree of the shown spec's version (cached per version). */
   private async loadTree(seq = this.loadSeq): Promise<void> {
     const version = this.spec()?.treeVersion ?? '';
     const cached = this.trees.get(version);
@@ -289,7 +270,7 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     const res = await this.pob.pob2Tree(version);
     if (seq !== this.loadSeq) return;
     if (res.ok) this.trees.set(version, res.data);
-    // The player stepped to a tree of another version meanwhile: that load shows its own tree, not this late reply.
+    // The player stepped to a tree of another version meanwhile: drop this late reply.
     if ((this.spec()?.treeVersion ?? '') !== version) return;
     if (!res.ok) return this.fail(messageKey(res.code), res.error);
     this.tree.set(res.data);
@@ -347,7 +328,6 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     bridge.tree.saveView({ pinned: this.pinned() });
   }
 
-  /** The player dragged the game's tree: same move here; saved once the button is let go. */
   private onPan(p: TreePan): void {
     if (this.drag) return;
     const dx = Number(p?.dx) || 0;
@@ -380,7 +360,6 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     this.setOffset({ x: p.x + d.x, y: p.y + d.y }, true);
   }
 
-  /* Drag by the handle: the drawing follows the cursor; the place is saved when the button is let go. */
   protected dragStart(ev: PointerEvent): void {
     if (ev.button !== 0) return;
     (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
@@ -410,7 +389,6 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  /** The toolbar (and the message under it) are the only places that take the mouse. */
   private sendRects(): void {
     cancelAnimationFrame(this.rectsRaf);
     this.rectsRaf = requestAnimationFrame(() => {

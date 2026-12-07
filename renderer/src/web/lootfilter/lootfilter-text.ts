@@ -1,7 +1,5 @@
-// Loot Filter tab: descriptions of the player's changes, tier names, the look of a tier in the game and item class icons.
 import type { LootfilterIntent, LootfilterStyle } from '../background/bridge';
 
-/** App icon for an item without a picture, from the item class of its tier. */
 const CLASS_ICONS: [RegExp, string][] = [
   [/body armour/i, 'armour'],
   [/helmet/i, 'helmet'],
@@ -40,16 +38,13 @@ export function classIcon(classes: readonly string[]): string {
   return 'bag';
 }
 
-/** Same tier, as a stable string (track by, selection). */
 export const tierId = (t: { type: string; tier: string }) => `${t.type}|${t.tier}`;
 
-/** Readable name of a tier: the part of its `$type` after the category, then the tier itself. */
 export function tierName(type: string, tier: string): string {
   const sub = type.split('->').slice(1).join(' › ');
   return sub ? `${sub} › ${tier}` : tier;
 }
 
-/** i18n key and parameters that describe a change of the player (the tier names are filled in by the caller). */
 export function describeIntent(i: LootfilterIntent): { key: string; params: Record<string, string> } {
   switch (i.type) {
     case 'set-visibility':
@@ -72,7 +67,6 @@ export function describeIntent(i: LootfilterIntent): { key: string; params: Reco
 const rgba = (c: number[] | undefined, fallback: string) =>
   c && c.length >= 3 ? `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${c.length > 3 ? (c[3] / 255).toFixed(2) : 1})` : fallback;
 
-/** Colors of the tier label as the game draws it (text, background, border). */
 export function lookOf(style: LootfilterStyle): Record<string, string> {
   return {
     color: rgba(style.text, '#c8c8c8'),
@@ -81,7 +75,7 @@ export function lookOf(style: LootfilterStyle): Record<string, string> {
   };
 }
 
-/** Text size class for the game font size (the game goes from 18 to 45); the app only uses its own text sizes. */
+// The game goes from 18 to 45; the app only uses its own text sizes.
 export function sizeClass(style: LootfilterStyle): string {
   const s = style.fontSize ?? 32;
   if (s <= 24) return 'fs-xs';
@@ -91,7 +85,6 @@ export function sizeClass(style: LootfilterStyle): string {
   return 'fs-xl';
 }
 
-/** Colors the game uses for minimap icons and light beams. */
 export const GAME_COLORS: Record<string, string> = {
   Red: '#ff4a3d',
   Green: '#55d66b',
@@ -106,7 +99,6 @@ export const GAME_COLORS: Record<string, string> = {
   Purple: '#b26bff',
 };
 
-/** Glyph for each minimap icon shape. */
 export const MINIMAP_SHAPES: Record<string, string> = {
   Circle: '●',
   Diamond: '◆',

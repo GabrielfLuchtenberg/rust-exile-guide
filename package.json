@@ -85,7 +85,7 @@
   "build": {
     "appId": "br.guiadoexilado.app",
     "productName": "Guia do Exilado",
-    "copyright": "MIT — Guia do Exilado. Exile-UI (c) 2022 Lailloken.",
+    "copyright": "MIT — Guia do Exilado.",
     "directories": {
       "output": "release",
       "buildResources": "build"

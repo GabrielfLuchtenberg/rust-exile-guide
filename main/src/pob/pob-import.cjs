@@ -1,8 +1,5 @@
 'use strict';
-/**
- * Build import for the PoB2 Comparator: a PoB2 XML, a PoB export code (Base64 + zlib) or a pobb.in link,
- * saved as an XML in the app's own builds folder. Pure Node.js.
- */
+/** Build import (PoB2 XML, export code or pobb.in link), saved as XML in the app's builds folder. */
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');

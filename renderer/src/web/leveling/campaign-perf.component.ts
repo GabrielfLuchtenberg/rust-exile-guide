@@ -1,4 +1,3 @@
-// Performance: totals, timer buttons and times per act.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { bridge } from '../background/bridge';
 import { I18n, TPipe } from '../i18n/i18n';
@@ -22,7 +21,6 @@ export class CampaignPerfComponent {
   protected timer = inject(TimerService);
   protected readonly state = inject(CampaignState);
 
-  /** Position of the current step in the whole campaign (0..n). */
   protected readonly pct = computed(() => {
     const n = this.guide.steps().length;
     return n ? ((this.guide.index() + 1) / n) * 100 : 0;

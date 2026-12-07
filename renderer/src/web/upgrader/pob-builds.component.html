@@ -1,7 +1,6 @@
 <header class="hdr">
   <h1><app-icon name="swords" [size]="22" [stroke]="1.8" /> {{ 'tools.tab.pob' | t }}</h1>
 
-  <!-- Path of Building 2 status; the full options live in Settings › Integrations. -->
   <div class="install" [class]="'st-' + installState()" [title]="pob.pobConfig().pobPath || ''">
     <span class="dot"></span>
     <div class="in-t">
@@ -20,7 +19,6 @@
   </div>
 </header>
 
-<!-- The three pages -->
 <nav class="nav" role="tablist">
   @for (v of views; track v.id) {
     <button role="tab" [attr.aria-selected]="view() === v.id" [class.on]="view() === v.id" (click)="view.set(v.id)">
@@ -38,7 +36,6 @@
   </div>
 }
 
-<!-- "How to use" needs no build: the bar of the active build is left out there -->
 @if (view() === 'help') {
   <app-pob-help />
 } @else {
@@ -49,7 +46,7 @@
   <app-pob-upgrade (testItem)="testFromTrade($event)" />
 }
 
-<!-- Kept alive while hidden, so the comparison on screen stays when the player looks at another page. -->
+<!-- Kept alive while hidden, so the comparison on screen stays. -->
 @if (pob.activeProfile()) {
   <app-pob-compare [hidden]="view() !== 'compare'" [incoming]="incoming()" (consumed)="incoming.set(null)" />
 } @else if (view() === 'compare') {
@@ -58,7 +55,6 @@
 
 @if (view() === 'builds') {
   <div class="cols">
-    <!-- Saved builds -->
     <div class="col">
       <section class="card list">
         <header class="c-head">
@@ -128,7 +124,6 @@
       </section>
     </div>
 
-    <!-- Build sheet -->
     <div class="col">
       @if (pob.activeProfile(); as active) {
         <section class="card sheet">

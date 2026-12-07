@@ -1,12 +1,9 @@
-/**
- * Paints a tree scene on the overlay canvas (Canvas 2D, once per change). Lines of one state go in a single path, so
- * a whole build is a handful of strokes and one fill per node.
- */
+// Lines of one state go in a single path: a whole build is a handful of strokes.
 import { LINE_WIDTH, NODE_RADIUS, type Segment } from './tree-geometry';
 import type { NodeState } from './tree-diff';
 import type { Scene } from './tree-scene';
 
-/** Where the scene goes: page px per tree unit, page px of the scene origin, canvas size in page px, device ratio. */
+// page px per tree unit, page px of the scene origin, canvas size in page px, device ratio
 export interface Viewport {
   width: number;
   height: number;
@@ -19,7 +16,6 @@ export interface Viewport {
 const COLORS: Readonly<Record<NodeState, string>> = { added: '#45d86f', kept: '#f3ede4', removed: '#ff4d4d' };
 const START_COLOR = '#e8b04a';
 const OUTLINE = 'rgba(0, 0, 0, 0.7)';
-/** Smallest sizes on screen (page px), so a zoomed-out tree still shows. */
 const MIN_LINE_PX = 2;
 const MIN_NODE_PX = 3;
 const OUTLINE_PX = 1.5;
@@ -45,7 +41,6 @@ export function paintScene(canvas: HTMLCanvasElement, scene: Scene | null, vp: V
   ctx.clearRect(0, 0, w, h);
   if (!scene || !(vp.unit > 0)) return;
   const k = vp.unit;
-  // Tree units → device px: scale by unit·dpr, the scene origin lands on (x, y).
   ctx.setTransform(k * vp.dpr, 0, 0, k * vp.dpr, (vp.x - scene.origin.x * k) * vp.dpr, (vp.y - scene.origin.y * k) * vp.dpr);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';

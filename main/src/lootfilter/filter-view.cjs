@@ -1,10 +1,4 @@
 'use strict';
-/**
- * What the Loot Filter tab shows: the tagged tiers grouped by category (first part of `$type`), in file order,
- * with their bases, editable thresholds and look (colors, size, sound, effect, minimap icon).
- *
- * Pure module.
- */
 const { THRESHOLD_KEYS } = require('./filter-intents.cjs');
 
 const numbers = (values) => values.map(Number).filter((n) => Number.isFinite(n));
@@ -34,7 +28,6 @@ function tierOf(block, order) {
     visibility: block.visibility,
     enabled: block.enabled,
     editable: !block.fragile,
-    // Each name once (a filter may list the same base twice in one tier).
     bases: [...new Set(block.conditions.filter((c) => c.key === 'BaseType').flatMap((c) => c.values))],
     exactBases: block.conditions.some((c) => c.key === 'BaseType' && c.op === '=='),
     classes: block.conditions.filter((c) => c.key === 'Class').flatMap((c) => c.values),
@@ -46,7 +39,6 @@ function tierOf(block, order) {
   };
 }
 
-/** @returns {{ categories: { id: string, tiers: object[] }[], untagged: number }} */
 function buildView(filter) {
   const byId = new Map();
   let untagged = 0;

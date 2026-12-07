@@ -1,10 +1,4 @@
-// Generates the Craft simulator data (renderer/public/data/craft/*.json) from PoE2DB (poe2db.tw), in English and Portuguese.
-// Usage: node dataParser/import-poe2db-craft.mjs [slug ...]      (without arguments, imports every class in the list)
-//
-// On each class page (e.g. /us/Bows) PoE2DB delivers a JSON object "new ModsView({...})" with the modifiers
-// (tier by tier: level, weight, family, text with ranges), the essences and desecrated modifiers, and the base list in HTML.
-// Pages are cached in dataParser/.cache-poe2db/ (outside Git) to avoid requesting them again; pause between requests.
-// Source credited in the app and in docs/NOTICE: PoE2DB (poe2db.tw). The weights are the game file ones the site publishes.
+// Usage: node dataParser/import-poe2db-craft.mjs [slug ...] (no arguments = every class; pages cached in dataParser/.cache-poe2db/)
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -13,7 +7,6 @@ const cacheDir = path.join(import.meta.dirname, '.cache-poe2db');
 const outDir = path.join(root, 'renderer', 'public', 'data', 'craft');
 const UA = 'Mozilla/5.0 (compatible; guia-do-exilado-import; +https://github.com/zahduk/guia-do-exilado)';
 
-/** Supported item classes: PoE2DB page slug, group and labels. `kind` helps choose the interface (armour, weapon...). */
 export const CLASSES = [
   { slug: 'Bows', group: 'weapon', kind: 'bow' },
   { slug: 'Rings', group: 'jewellery', kind: 'ring' },
@@ -53,7 +46,6 @@ const text = (html) =>
     .replace(/[ \t]+/g, ' ')
     .trim();
 
-/** Extracts the "new ModsView({...})" object by counting braces (respecting quoted strings). */
 function modsView(html) {
   const key = 'new ModsView(';
   const i = html.indexOf(key);
@@ -115,7 +107,6 @@ function modRow(r, pt, src) {
   return out;
 }
 
-/** Merges the English and Portuguese lists (same order; checked by family and level). */
 function zip(en, pt, src, filter) {
   const rows = [];
   en.forEach((r, i) => {
@@ -148,7 +139,6 @@ function bases(html, slug) {
     .filter(Boolean);
 }
 
-/** Effects of runes, soul cores and idols that fit the sockets (per class). */
 function socketRows(en, pt) {
   return en.map((r, i) => ({
     name: { en: linkName(r.Name), pt: pt[i] ? linkName(pt[i].Name) : linkName(r.Name) },
@@ -158,7 +148,6 @@ function socketRows(en, pt) {
   }));
 }
 
-/** Other modifier sources of the class (each named after what grants it): influences, Genesis Tree, Otherworldly, implicits. */
 const SOURCES = [
   ['soul', 'soul'],
   ['destruction', 'destruction'],
@@ -192,7 +181,7 @@ function sources(en, pt) {
   return out;
 }
 
-/** Official class names: PoE2DB titles these pages with the slug, so they come from the slug and the app's name list. */
+// Class pages are titled with the slug, so official names come from the app's name list.
 const NAMES_PT = JSON.parse(fs.readFileSync(path.join(root, 'renderer', 'public', 'data', 'names-pt.json'), 'utf8'));
 function classTitle({ slug, attr }) {
   const en = (attr ? slug.slice(0, -(attr.length + 1)) : slug).replace(/_/g, ' ');
@@ -201,7 +190,6 @@ function classTitle({ slug, attr }) {
   return { en, pt };
 }
 
-/** Downloads the base image into the app (renderer/public/icons/bases) and returns the local path; offline, keeps the PoE2DB address. */
 const imgDir = path.join(root, 'renderer', 'public', 'icons', 'bases');
 async function localImage(url) {
   if (!url) return '';
@@ -255,11 +243,17 @@ async function build(cls) {
 const want = process.argv.slice(2);
 const list = want.length ? CLASSES.filter((c) => want.includes(c.slug)) : CLASSES;
 const index = [];
+const failed = [];
 for (const c of list) {
   try {
     index.push(await build(c));
   } catch (e) {
+    failed.push(c.slug);
     console.log(`ERRO ${c.slug}: ${e.message}`);
   }
 }
-if (!want.length) fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify({ source: 'poe2db.tw', generated: new Date().toISOString().slice(0, 10), classes: index }));
+// A class that failed would vanish from the Craft tab: keep the old index instead.
+if (failed.length) {
+  console.log(`index.json não foi regravado (falharam: ${failed.join(', ')})`);
+  process.exitCode = 1;
+} else if (!want.length) fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify({ source: 'poe2db.tw', generated: new Date().toISOString().slice(0, 10), classes: index }));

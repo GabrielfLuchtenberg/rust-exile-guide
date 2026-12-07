@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TPipe } from '../i18n/i18n';
 
-/** Decision tree of basic crafting: from the normal item to the rare one, and what to do if the modifiers are useful or not. */
 @Component({
   selector: 'app-decision-tree',
   imports: [TPipe],

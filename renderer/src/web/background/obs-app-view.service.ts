@@ -4,20 +4,16 @@ import { bridge } from './bridge';
 /** Only counts while the window changes: an idle window sends nothing. */
 const FULL_FRAME_EVERY_MS = 10 * 60 * 1000;
 
-/**
- * Shows this window in OBS without images: while OBS is connected and the window is on screen, records the page itself
- * (DOM + styles + changes, via rrweb) and sends the events; the OBS page replays them live. Every window of the app
- * runs it, so any screen shows up in OBS exactly as it is. Only turns on on demand (the main process says so).
- */
+// Streams this window's DOM to OBS via rrweb (no images); only on demand.
 @Injectable({ providedIn: 'root' })
 export class ObsAppViewService {
   private stop: (() => void) | undefined;
-  /** Current OBS intent (on/off): it counts even if it arrives while rrweb is loading. */
+  // Counts even if it arrives while rrweb is loading.
   private wanted = false;
   private rr: typeof import('rrweb') | null = null;
   private maskInputs = true;
 
-  /** `maskInputs`: typed text shows as dots in OBS (the app window, which has Settings). */
+  // `maskInputs`: typed text shows as dots in OBS.
   start(maskInputs: boolean): void {
     this.maskInputs = maskInputs;
     bridge.obs.onAppView((on) => {
@@ -39,7 +35,6 @@ export class ObsAppViewService {
       maskAllInputs: this.maskInputs,
       recordCanvas: false,
       collectFonts: false,
-      // A window that keeps changing sends a new full frame now and then, so OBS can drop everything older.
       checkoutEveryNms: FULL_FRAME_EVERY_MS,
       sampling: { mousemove: false, mouseInteraction: false, scroll: 80, input: 'last' },
     });

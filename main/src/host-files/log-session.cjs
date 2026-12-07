@@ -1,7 +1,4 @@
 'use strict';
-/**
- * Which Client.txt is being followed and what it tells about the game.
- */
 const fs = require('node:fs');
 const { findClientLogs } = require('./poe-paths.cjs');
 const { LogWatcher } = require('./log-watcher.cjs');
@@ -14,7 +11,7 @@ const layoutWindow = require('../windowing/layout-window.cjs');
 let watcher;
 let autoDetectTimer = null;
 
-/** Campaign areas (Acts 1–6). Atlas, hideout and endgame towns are left out. */
+// Acts 1-6; atlas, hideout and endgame towns are left out.
 function isCampaignArea(id) {
   return /^g[1-6]_/.test(id || '');
 }
@@ -26,7 +23,6 @@ function resolveLogFile() {
   return found.length ? found[0].file : null;
 }
 
-/** Follows the log and tells the interface about areas, levels and logins. */
 function createWatcher() {
   watcher = new LogWatcher((ev) => {
     if (ev.type === 'area') {

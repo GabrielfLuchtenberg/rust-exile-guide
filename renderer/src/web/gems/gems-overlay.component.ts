@@ -33,7 +33,6 @@ interface GemRow {
   support: boolean;
   enabled: boolean;
   level: number | null;
-  /** The copied gem (gem setup) or a gem of the uncut gem's type (gemcutting). */
   hit: boolean;
   search: string;
 }
@@ -45,19 +44,12 @@ interface GroupView {
   gems: GemRow[];
   searches: string[];
   split: boolean;
-  /** A gem name alone is over the game's search limit: it is left out of the searches and the group warns. */
   tooLong: boolean;
 }
 
-/** How long "search pasted" stays in the header. */
 const PASTED_MS = 1600;
 const UNCUT_NAMES: Record<GemType, string> = { skill: 'Uncut Skill Gem', support: 'Uncut Support Gem', spirit: 'Uncut Spirit Gem' };
 
-/**
- * Gems over the game (#/gems), opened by the omnikey: on a skill/support gem it shows the build's gem setups with the
- * copied gem marked (gem setup); on an uncut gem the groups with gems of that type (gemcutting). A click on a group or
- * a gem pastes its search into the game. Names follow the game language; nothing is read from the screen.
- */
 @Component({
   selector: 'app-gems-overlay',
   imports: [TPipe, IconComponent, NgTemplateOutlet, OverlayTopbarComponent],
@@ -72,9 +64,8 @@ export class GemsOverlayComponent implements AfterViewInit, OnDestroy {
   private pob = inject(PobService);
   private cfg = inject(ConfigService);
 
-  /** Thumbtack (saved by the main process); changes right away on click, then follows the saved value. */
+  // Changes right away on click, then follows the saved value.
   protected readonly pinned = linkedSignal(() => this.cfg.config().gems?.pinned === true);
-  /** Skill set keys chosen in Settings › Hotkeys, as shown on the buttons and in the hint. */
   protected readonly setKeys = computed(() => {
     const hk = this.cfg.config().hotkeys;
     return { prev: keyLabel(hk.gemSetPrev), next: keyLabel(hk.gemSetNext) };
@@ -94,7 +85,6 @@ export class GemsOverlayComponent implements AfterViewInit, OnDestroy {
   private loadSeq = 0;
 
   private readonly reverse = computed(() => reverseNames(this.ptByEn()));
-  /** Skill sets with at least one group (empty sets are skipped by Q/E). */
   protected readonly sets = computed(() => (this.build()?.skillSets ?? []).filter((s) => s.groups.length));
   protected readonly set = computed(() => this.sets()[this.setIndex()]);
   protected readonly mode = computed(() => this.payload()?.mode ?? 'gem');
@@ -103,13 +93,11 @@ export class GemsOverlayComponent implements AfterViewInit, OnDestroy {
   private readonly infoOf = (name: string): Pob2GemInfo | null => this.info()?.[name] ?? null;
   private readonly nameMode = computed(() => this.data.namesMode());
 
-  /** English names the copied gem may have (Portuguese client: official names). */
   private readonly candidates = computed(() => {
     const g = this.payload()?.gem;
     return g ? copiedToEnglish(g.name, g.lang, this.reverse()) : [];
   });
   private readonly found = computed(() => findGem(this.sets(), this.candidates()));
-  /** The copied gem is in the build / in the set on screen. */
   protected readonly inBuild = computed(() => this.found().hits.length > 0);
   protected readonly inSet = computed(() => this.found().hits.some((h) => h.set === this.setIndex()));
 
@@ -119,13 +107,11 @@ export class GemsOverlayComponent implements AfterViewInit, OnDestroy {
       const name = this.data.gameName(UNCUT_NAMES[this.uncutType()], 'items');
       return p.uncut?.level ? `${name} (${p.uncut.level})` : name;
     }
-    // The copied name is already the game's own (client language).
     return p?.gem?.name ?? '';
   });
 
   protected readonly setLabel = computed(() => this.set()?.title || '');
 
-  /** Gem setup: groups with the copied gem (or every group, by choice or when the set does not have it). */
   protected readonly gemGroups = computed<GroupView[]>(() => {
     const set = this.set();
     if (!set || this.mode() !== 'gem') return [];
@@ -138,7 +124,6 @@ export class GemsOverlayComponent implements AfterViewInit, OnDestroy {
   });
   protected readonly hiddenGroups = computed(() => (this.set()?.groups.length ?? 0) - this.gemGroups().length);
 
-  /** Gemcutting: groups with gems of the uncut gem's type, each searching only those gems. */
   protected readonly cutViews = computed<GroupView[]>(() => {
     const set = this.set();
     if (!set || this.mode() !== 'uncut') return [];
@@ -150,7 +135,6 @@ export class GemsOverlayComponent implements AfterViewInit, OnDestroy {
     });
   });
 
-  /** "All of them in this set": every gem of the type in the groups shown. */
   protected readonly allOfType = computed(() => {
     const set = this.set();
     if (!set || this.mode() !== 'uncut') return { searches: [] as string[], split: false, tooLong: false, count: 0 };
@@ -195,7 +179,7 @@ export class GemsOverlayComponent implements AfterViewInit, OnDestroy {
     bridge.gems.size(Math.ceil(r.width) + 8, Math.ceil(r.height) + 8, p.token);
   }
 
-  /** New copied gem: reads the active build again (the player may have changed it) and the gem data once. */
+  // Reads the active build again: the player may have changed it.
   private async show(p: GemsShowPayload): Promise<void> {
     const seq = ++this.loadSeq;
     this.payload.set(p);
@@ -206,7 +190,7 @@ export class GemsOverlayComponent implements AfterViewInit, OnDestroy {
     if (seq !== this.loadSeq) return;
     if (!build.ok) return this.fail(build.code);
     this.build.set(build.data);
-    // Uncut gems need the gem types from PoB2; the gem setup still works without them (no colors).
+    // The gem setup works without gem types (no colours); uncut gems need them.
     if (!info.ok && p.mode === 'uncut') return this.fail(info.code);
     if (info.ok) this.info.set(info.data);
     const sets = this.sets();
@@ -278,7 +262,7 @@ export class GemsOverlayComponent implements AfterViewInit, OnDestroy {
     };
   }
 
-  /** Previous/next skill set keys (Settings › Hotkeys; read by the main process only while the overlay is open; the game still gets them). */
+  // Read by the main process only while the overlay is open; the game still gets them.
   protected onKey(k: string): void {
     if (this.state() !== 'ready') return;
     const step = k === 'prev' ? -1 : k === 'next' ? 1 : 0;
@@ -290,7 +274,6 @@ export class GemsOverlayComponent implements AfterViewInit, OnDestroy {
     this.showAll.set(false);
   }
 
-  /** One click = one search pasted into the game. */
   protected pick(search: string, ev?: Event): void {
     ev?.stopPropagation();
     if (!search) return;

@@ -1,13 +1,5 @@
 'use strict';
-/**
- * Updater: checks the latest GitHub Release (zahduk/guia-do-exilado),
- * downloads the right EXE (installer or portable) and runs it.
- *
- * - Installed version (NSIS): downloads the installer, runs it silently (/S) and reopens the app.
- * - Portable version: downloads the new portable into the same folder and opens it.
- * Only downloads release files of this repository (github.com), checks the size and the SHA-256
- * reported by GitHub (without a SHA-256 the update is refused).
- */
+// Only this repo's release files; size and GitHub's SHA-256 are checked (no SHA-256 = refused).
 const { app } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -131,10 +123,8 @@ class Updater {
       },
     });
     try {
-      // pipeline reports any failure (connection lost, disk full, folder without write access) and closes the file.
       await pipeline(Readable.fromWeb(res.body), meter, fs.createWriteStream(tmp));
       if (asset.size && done !== asset.size) throw new Error(tr('Download incompleto', 'Incomplete download'));
-      // The SHA-256 reported by GitHub is mandatory: without it there is no way to know the downloaded EXE is the published one.
       const digest = String(asset.digest || '');
       if (!digest.startsWith('sha256:')) throw new Error(tr('A Release não informa o SHA-256 do arquivo; atualização recusada por segurança.', 'The release does not provide the file SHA-256; update refused for safety.'));
       if (digest.slice(7).toLowerCase() !== hash.digest('hex')) throw new Error(tr('Arquivo corrompido (SHA-256 diferente)', 'Corrupted file (SHA-256 mismatch)'));

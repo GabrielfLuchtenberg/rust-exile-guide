@@ -1,4 +1,3 @@
-// Reader: content of the open chapter, block by block.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { bridge } from '../background/bridge';
@@ -39,10 +38,7 @@ export class GuideChapterComponent {
     if (!this.state.isAbout()) this.state.go(this.state.chapter() - 1);
   }
 
-  /**
-   * Table columns. With 2 columns, the proportion follows the text size (long explanations get more room);
-   * with more, the first one is narrow (e.g. level).
-   */
+  // With 2 columns the proportion follows the text size; with more, the first is narrow.
   protected cols(n: number, rows: string[][]): string {
     if (n > 2) return `minmax(3.5rem, 0.45fr) repeat(${n - 1}, minmax(0, 1fr))`;
     const avg = (i: number): number => (rows.reduce((sum, r) => sum + (r[i]?.replaceAll('**', '').length ?? 0), 0) || 1) / (rows.length || 1);

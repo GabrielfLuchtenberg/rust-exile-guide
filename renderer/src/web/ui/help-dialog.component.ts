@@ -13,7 +13,6 @@ type Hk = keyof AppConfig['hotkeys'];
 
 interface Row {
   label: string;
-  /** Key as the user configured it (empty when off or without a key). */
   keys: string;
   state: 'on' | 'off' | 'unset';
 }
@@ -23,14 +22,9 @@ interface Group {
   rows: Row[];
 }
 
-/** "Capslock" (Electron format) becomes "Caps Lock"; the rest shows as saved (e.g. Ctrl+Alt+D). */
 const pretty = (k: string): string => (k.toLowerCase() === 'capslock' ? 'Caps Lock' : k);
 
-/**
- * Help center: shows the hotkeys the player ACTUALLY configured (never fixed keys in code), warns what is
- * off or without a key, leads to the hotkey settings and points to Discord as the support place. Closes with ESC or
- * by clicking outside.
- */
+// Shows the hotkeys the player actually configured, never fixed keys in code.
 @Component({
   selector: 'app-help-dialog',
   imports: [TPipe, IconComponent],
@@ -272,7 +266,6 @@ export class HelpDialogComponent {
 
   protected readonly version = computed(() => this.updates.status()?.current || '—');
 
-  /** Hotkeys read from the player's config, grouped by function. */
   protected readonly groups = computed<Group[]>(() => {
     const c = this.cfg.config();
     const t = (k: string): string => this.i18n.t(k);

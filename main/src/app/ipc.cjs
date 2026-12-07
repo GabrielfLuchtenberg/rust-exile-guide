@@ -1,7 +1,4 @@
 'use strict';
-/**
- * General messages from the interface: settings, state, clipboard, exported files, links, live badge and updates.
- */
 const path = require('node:path');
 const { app, ipcMain, clipboard, shell } = require('electron');
 const fs = require('node:fs');
@@ -41,17 +38,12 @@ function registerAppIpc() {
   ipcMain.handle('config:get', () => shared.config);
   ipcMain.handle('config:set', (e, next) => {
     const prev = shared.config;
-    // Only accepts a plain object (a null or a string coming from a UI bug must not wipe the settings).
     if (!next || typeof next !== 'object' || Array.isArray(next)) return false;
-    // The HUD position is saved here (when the drag ends) and the UI does not receive this change: without this, the next setting changed
-    // in the UI restored the old position and the HUD jumped back on the next launch.
+    // The HUD position is saved by the main process on drag end; the UI's copy must not restore the old one.
     if (prev?.hud?.pos && next.hud && typeof next.hud === 'object') {
       next.hud = { ...next.hud, pos: prev.hud.pos, posH: prev.hud.posH, posV: prev.hud.posV };
     }
-    // Same for the zone layouts: only the main process moves and pins them (drag, thumbtack and Restore); a copy of the
-    // config the UI took before the drag ended must not put the old place back.
     if (next.layouts && typeof next.layouts === 'object') next.layouts = { ...next.layouts, pos: prev?.layouts?.pos ?? null, pinned: prev?.layouts?.pinned === true };
-    // Phase 1 overlays moved only by the main process keep their saved place the same way (one line per slot).
     // --- slot: gems ---
     if (next.gems && typeof next.gems === 'object') next.gems = { ...next.gems, pos: prev?.gems?.pos ?? null, pinned: prev?.gems?.pinned === true };
 
@@ -64,18 +56,15 @@ function registerAppIpc() {
     if (next.runes && typeof next.runes === 'object') next.runes = { ...next.runes, pos: prev?.runes?.pos ?? null, pinned: prev?.runes?.pinned === true };
 
     // --- slot: anoints ---
-    // The omnikey saves the emotion count here; a save the UI built just before that count arrived keeps the new one.
-    // A stock the player changed on purpose differs from that old copy and is kept as sent.
+    // A save built just before the omnikey count arrived keeps the new count.
     if (next.anoints && typeof next.anoints === 'object' && anointsIpc.staleStock(next.anoints.stock)) {
       next.anoints = { ...next.anoints, stock: prev?.anoints?.stock ?? {} };
     }
 
     shared.config = next;
-    // A failed write is reported to the player by the store; the app keeps working with the new settings.
     shared.configStore.write(shared.config);
     if (prev?.ui?.lang !== shared.config?.ui?.lang) trayMenu.applyLang();
     if (prev?.log?.file !== shared.config?.log?.file || prev?.log?.character !== shared.config?.log?.character) logSession.startWatcher();
-    // Turning a feature with a key on or off registers the keys again.
     const switched = ['price', 'pob', 'layouts', 'gems', 'tree', 'stash', 'runes'].some((k) => prev?.[k]?.enabled !== shared.config?.[k]?.enabled);
     if (switched || JSON.stringify(prev?.hotkeys) !== JSON.stringify(shared.config?.hotkeys) || prev?.itemInfo?.omnikey !== shared.config?.itemInfo?.omnikey) hotkeys.registerHotkeys();
     clipboardWatch.startClipboardWatch();
@@ -84,7 +73,6 @@ function registerAppIpc() {
       for (const w of overlays.overlayWindows()) applyZoom(w);
       widgets.resizeWidgets();
       layoutWindow.resizeLayoutWindow();
-      // Phase 1 overlays with their own size (hud.sizes.<kind>) resize here, one line per slot.
       // --- slot: gems ---
       gemsWindow.resizeGemsWindow();
 
@@ -100,8 +88,7 @@ function registerAppIpc() {
       if (shared.hudWin) {
         const b = shared.hudWin.getBounds();
         const size = hudSize();
-        // A new layout keeps the HUD centered where it was (the bar is much wider than the panel); the bottom edge stays put.
-        // Any new size is kept inside the screen (a bigger bar or size up to 200% would run off the right edge).
+        // Keep the HUD centered on a layout change and inside the screen.
         const x = hudWindow.clampHudX(layoutChanged ? b.x + Math.round((b.width - size.width) / 2) : b.x, size.width, b);
         shared.hudWin.setBounds({ x, y: b.y + b.height - size.height, ...size });
         hudWindow.saveHudPosition();

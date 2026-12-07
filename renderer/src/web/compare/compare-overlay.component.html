@@ -38,7 +38,10 @@
 
       @case ('ready') {
         @if (st.data) {
-          <app-compare-result [data]="st.data" [(selected)]="selectedSlot" [(expanded)]="expanded" />
+          <app-compare-result [data]="st.data" [raw]="st.raw" [(selected)]="selectedSlot" [(expanded)]="expanded" />
+          @if (untranslated()) {
+            <p class="lang-note">{{ 'compare.untranslated' | t: { n: untranslated() } }}</p>
+          }
         }
       }
     }

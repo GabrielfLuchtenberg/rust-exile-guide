@@ -1,7 +1,4 @@
 'use strict';
-/**
- * When the in-game overlays (item, price, macros, regex) exist: created when the game gains focus, closed after a while without it.
- */
 const shared = require('../app/shared.cjs');
 const compareWindow = require('./compare-window.cjs');
 const itemWindow = require('./item-window.cjs');
@@ -21,10 +18,7 @@ const stashWindow = require('./stash-window.cjs');
 // --- slot: runes ---
 const runesWindow = require('./runes-window.cjs');
 
-/**
- * In-game overlays (item, price, macros, regex): kept ready (no delay on hotkey) only while playing.
- * Created when the game gains focus and closed after 3 min without the game (frees ~320 MB for people not playing).
- */
+// Closed after 3 min without the game (frees ~320 MB for people not playing).
 let overlayCoolTimer = null;
 
 let overlaysWarm = false;
@@ -47,7 +41,6 @@ function trackGameForOverlays(inGame) {
       if (shared.macroWin && !macroMenu.isMacroOpen()) shared.macroWin.destroy();
       if (shared.regexWin && !regexMenu.isRegexOpen()) shared.regexWin.destroy();
       if (shared.layoutWin && !layoutWindow.isLayoutsOpen()) shared.layoutWin.destroy();
-      // Phase 1 overlays (created on first use): destroyed here when closed, one line per slot.
       // --- slot: gems ---
       if (shared.gemsWin && !gemsWindow.isGemsOpen()) shared.gemsWin.destroy();
 

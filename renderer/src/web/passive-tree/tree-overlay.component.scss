@@ -1,7 +1,6 @@
 @use '../ui/overlay-type' as type;
 
-// Passive tree overlay: a canvas over the whole game window and a small toolbar at the top middle (shares the card,
-// head, grip and close buttons with the other overlays: widgets.scss). Only the toolbar takes the mouse.
+// Only the toolbar takes the mouse.
 :host {
   display: block;
   padding: 0;
@@ -35,7 +34,6 @@
   }
 }
 
-// Same top bar as the price check and the Upgrader card: short, borderless buttons, small serif title.
 .head {
   gap: 4px;
   padding: 2px 4px 2px 6px;

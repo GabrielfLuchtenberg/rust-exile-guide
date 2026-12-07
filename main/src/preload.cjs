@@ -89,6 +89,7 @@ contextBridge.exposeInMainWorld('exilado', {
     dragEnd: () => ipcRenderer.send('compare:drag-end'),
     pin: (pinned) => ipcRenderer.send('compare:pin', !!pinned),
     openFromItem: (text) => ipcRenderer.send('compare:open-from-item', String(text ?? '')),
+    translated: (seq, text) => ipcRenderer.send('compare:translated', Number(seq), text == null ? null : String(text)),
   },
   pob: {
     status: () => ipcRenderer.invoke('pob:status'),
@@ -105,14 +106,13 @@ contextBridge.exposeInMainWorld('exilado', {
     deleteXml: (filePath) => ipcRenderer.invoke('pob:delete-xml', filePath),
     buildData: (profileId) => ipcRenderer.invoke('pob:build-data', profileId),
   },
-  // Data read from the player's own PoB2 install (passive tree, anoint recipes, gems).
   pob2: {
     tree: (version) => ipcRenderer.invoke('pob2:tree', version),
     anoints: () => ipcRenderer.invoke('pob2:anoints'),
     gems: () => ipcRenderer.invoke('pob2:gems'),
   },
 
-  // Phase 1 features: each one fills only its own namespace (keep the blank lines between slots).
+  // Keep the blank lines between slots.
   // --- slot: anoints ---
   anoints: {
     searchInGame: (text) => ipcRenderer.invoke('anoints:search', text),
@@ -143,7 +143,6 @@ contextBridge.exposeInMainWorld('exilado', {
   },
 
   // --- slot: stash ---
-  // Prices over the stash tab (#/stash-prices): shown by the main process while the player holds the key.
   stash: {
     onShow: on('stash:show'),
     rects: (rects) => ipcRenderer.send('stash:rects', rects),

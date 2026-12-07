@@ -8,7 +8,6 @@ const EMPTY: PersistedState = {
   history: [],
 };
 
-/** Keeps guide and timer progress in state.json (with grouped writes). */
 @Injectable({ providedIn: 'root' })
 export class PersistedStateService {
   private data: PersistedState = structuredClone(EMPTY);

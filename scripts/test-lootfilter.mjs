@@ -1,5 +1,3 @@
-// Checks the loot filter editor core (main/src/lootfilter/): reading and writing a filter without changing a byte,
-// the player's changes (intents) and replaying them on a newer version of the online filter.
 // Usage: npm run test:lootfilter
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -33,7 +31,6 @@ const blockText = (filter, type, tier) => {
   assert.ok(i >= 0, `tier ${type}/${tier} not found`);
   return filter.chunks[i].lines.map((l) => l.text).join('\n');
 };
-/** Lines that differ between two texts (same line count expected). */
 const changedLines = (a, b) => {
   const x = a.split('\n');
   const y = b.split('\n');
@@ -44,8 +41,6 @@ const intent = (raw) => {
   assert.ok(v, `intent rejected: ${JSON.stringify(raw)}`);
   return v;
 };
-
-/* ---------- reading and writing ---------- */
 
 test('sample is written back byte for byte', () => {
   assert.equal(serializeFilter(sample()), SAMPLE);
@@ -61,7 +56,6 @@ test('CRLF and mixed line endings are kept', () => {
 });
 
 test('real filters on this computer are written back byte for byte (skipped when absent)', () => {
-  // Reference clone: only *.filter files; the game's OnlineFilters folder: every file (they have no extension).
   const dirs = [
     [path.resolve(root, '../_referencia/neversink-poe2'), (name) => name.endsWith('.filter')],
     [path.join(os.homedir(), 'Documents/My Games/Path of Exile 2/OnlineFilters'), () => true],
@@ -94,8 +88,7 @@ test('blocks, tags, disabled blocks and visibility are read', () => {
   assert.ok(t1.actions.some((a) => a.key === 'MinimapIcon' && a.values.join(' ') === '0 Red Star'));
 });
 
-// The game refuses /itemfilter for a local file that still carries the online header (#Online Item Filter, #hash...),
-// although its options menu loads it (confirmed in the game on 05/12/2026). The local copy goes without it.
+// The game refuses /itemfilter for a local file that still carries the online header (confirmed in game).
 test('the local copy loses the online filter header and nothing else', () => {
   const out = serializeFilter(stripOnlineHeader(sample()));
   assert.equal(out, SAMPLE.split('\n').slice(4).join('\n'));
@@ -110,8 +103,6 @@ test('online header removal keeps a byte order mark and leaves other filters alo
   const onlyHeader = '#name:Old\nShow\n\tSetFontSize 30\n';
   assert.equal(serializeFilter(stripOnlineHeader(parseFilter(onlyHeader))), 'Show\n\tSetFontSize 30\n');
 });
-
-/* ---------- intents ---------- */
 
 test('hiding a tier changes only its first line', () => {
   const { filter, unresolved } = applyIntents(sample(), [intent({ type: 'set-visibility', target: { type: 'currency', tier: 't3' }, visibility: 'Hide' })]);
@@ -136,7 +127,6 @@ test('moving a base between tiers', () => {
 });
 
 test('moving a base that the new version already put in another tier', () => {
-  // The online filter moved Chaos Orb from t2 to t3; the player wanted it in t1.
   const moved = SAMPLE.replace('"Exalted Orb" "Chaos Orb"', '"Exalted Orb"').replace('"Regal Orb"', '"Regal Orb" "Chaos Orb"');
   const { filter, unresolved } = applyIntents(parseFilter(moved), [
     intent({ type: 'move-base', target: { type: 'currency', tier: 't1' }, from: 't2', base: 'Chaos Orb' }),
@@ -161,10 +151,9 @@ test('removing the last base switches the block off instead of leaving it empty'
   const block = filter.chunks[findTier(filter, 'currency', 'trash')];
   assert.equal(block.enabled, false);
   assert.ok(block.lines.every((l) => l.text.startsWith('#')));
-  // The base leaves the line too; an empty BaseType line that is active would catch every item.
+  // An empty active BaseType line would catch every item.
   assert.doesNotMatch(blockText(filter, 'currency', 'trash'), /Scroll of Wisdom/);
   assert.doesNotMatch(serializeFilter(filter), /^[ \t]*BaseType ==\s*$/m);
-  // A block with an empty base list is never switched back on.
   const on = applyIntents(filter, [intent({ type: 'set-enabled', target: { type: 'currency', tier: 'trash' }, enabled: true })]);
   assert.equal(on.unresolved[0].reason, 'unsafe-block');
 });
@@ -182,7 +171,6 @@ test('a base moved back to a tier that was emptied switches it on again', () => 
 });
 
 test('switched-off tiers do not count as where a base is', () => {
-  // t2 switched off still lists Chaos Orb: the move takes it from t3 (the active one).
   const text = SAMPLE.replace('"Regal Orb"', '"Regal Orb" "Chaos Orb"');
   const { filter, unresolved } = applyIntents(parseFilter(text), [
     intent({ type: 'set-enabled', target: { type: 'currency', tier: 't2' }, enabled: false }),
@@ -193,8 +181,6 @@ test('switched-off tiers do not count as where a base is', () => {
 });
 
 test('an item listed in two tiers after an update leaves the first one (the one the game uses)', () => {
-  // Like NeverSink's "exhide": a hiding tier at the end repeats items of the tiers above. The online filter moved
-  // Chaos Orb from t2 to t3, so the player's "from t2" no longer holds it: t3 (first in the file) is where it is.
   const text = SAMPLE.replace('"Exalted Orb" "Chaos Orb"', '"Exalted Orb"')
     .replace('"Regal Orb"', '"Regal Orb" "Chaos Orb"')
     .replace('BaseType == "Scroll of Wisdom"', 'BaseType == "Scroll of Wisdom" "Chaos Orb"');
@@ -204,12 +190,10 @@ test('an item listed in two tiers after an update leaves the first one (the one 
   assert.equal(unresolved.length, 0);
   assert.match(blockText(filter, 'currency', 't1'), /"Chaos Orb"/);
   assert.doesNotMatch(blockText(filter, 'currency', 't3'), /Chaos Orb/);
-  // The later hiding tier keeps it (t1 comes first in the file, so it wins in the game).
   assert.match(blockText(filter, 'currency', 'trash'), /"Chaos Orb"/);
 });
 
 test('moving an item back to its own tier changes nothing, even with a copy in a hiding tier', () => {
-  // Chaos Orb is in t2 and repeated in the hiding tier at the end. Moved to t1 and back: the change replaces the first.
   const base = parseFilter(SAMPLE.replace('BaseType == "Scroll of Wisdom"', 'BaseType == "Scroll of Wisdom" "Chaos Orb"'));
   const { filter, unresolved } = applyIntents(base, [
     intent({ type: 'move-base', target: { type: 'currency', tier: 't2' }, from: 't1', base: 'Chaos Orb' }),
@@ -219,7 +203,6 @@ test('moving an item back to its own tier changes nothing, even with a copy in a
 });
 
 test('an item in two tiers with different conditions is not guessed', () => {
-  // Same base in a low area tier and in another tier: removing it from the first one would change other drops.
   const text = [
     'Show # $type->cur $tier->low',
     '\tAreaLevel <= 30',
@@ -329,7 +312,6 @@ test('replaying on a newer version lists what no longer fits and applies the res
   assert.equal(unresolved[0].index, 0);
   assert.equal(unresolved[0].reason, 'tier-missing');
   assert.equal(filter.chunks[findTier(filter, 'gold', 'any')].visibility, 'Hide');
-  // A move that cannot land keeps the base where it was (never lost).
   assert.match(blockText(filter, 'currency', 't3'), /Regal Orb/);
 });
 
@@ -351,12 +333,9 @@ test('invalid intents are refused', () => {
   assert.equal(validateIntent({ type: 'set-action', target, action: 'RunProgram', values: ['x'] }), null);
   assert.equal(validateIntent({ type: 'set-action', target, action: 'SetTextColor', values: ['1;2'] }), null);
   assert.equal(validateIntent({ type: 'set-visibility', target: { type: 'a b', tier: 't1' }, visibility: 'Hide' }), null);
-  // Extra fields are dropped.
   const clean = validateIntent({ type: 'set-visibility', target, visibility: 'Hide', evil: 1 });
   assert.equal(clean.evil, undefined);
 });
-
-/* ---------- view for the tab ---------- */
 
 test('view groups tiers by category with their look', () => {
   const view = buildView(sample());
@@ -372,8 +351,6 @@ test('view groups tiers by category with their look', () => {
   const decorators = view.categories.find((c) => c.id === 'decorators');
   assert.deepEqual(decorators.tiers.map((t) => [t.type, t.enabled]), [['decorators->rare', true], ['decorators->rare', false]]);
 });
-
-/* ---------- game folder ---------- */
 
 test('online filter header', () => {
   assert.deepEqual(readHeader(SAMPLE), { name: 'Sample Filter', realm: 'poe2', version: '0.1' });
@@ -404,12 +381,10 @@ test('a tier with an indented header can be switched off and on again', () => {
   const off = applyIntents(parseFilter(text), [{ type: 'set-enabled', target, enabled: false }]);
   assert.deepEqual(off.unresolved, []);
   assert.equal(serializeFilter(off.filter), '  #Show # $type->currency $tier->t1\n#\tBaseType == "Divine Orb"\n#\tSetFontSize 45\n\n');
-  // Read again from disk, it is still one switched-off tier, and switching it on gives back the original text.
   const reread = parseFilter(serializeFilter(off.filter));
   assert.equal(reread.chunks[findTier(reread, 'currency', 't1')].enabled, false);
   const on = applyIntents(off.filter, [{ type: 'set-enabled', target, enabled: true }]);
   assert.equal(serializeFilter(on.filter), text);
-  // Taking out the last base switches it off the same way (no error).
   const emptied = applyIntents(parseFilter(text), [{ type: 'remove-base', target, base: 'Divine Orb' }]);
   assert.deepEqual(emptied.unresolved, []);
   assert.match(serializeFilter(emptied.filter), /^ {2}#Show/);
@@ -432,10 +407,8 @@ test('the changes follow the filter when its name or file changes', () => {
     store.followActive('xyz789', 'New');
     assert.deepEqual(store.getData().active, { file: 'xyz789', name: 'New' });
     assert.deepEqual(store.intentsFor('New'), [intent]);
-    // Saved on disk too.
     store.initStore(dir, () => {});
     assert.deepEqual(store.intentsFor('New'), [intent]);
-    // Changes left under the new name by a filter followed before are not inherited.
     store.setActive({ file: 'f2', name: 'Plain' });
     store.followActive('f2', 'New');
     assert.deepEqual(store.intentsFor('New'), []);
@@ -453,7 +426,7 @@ test('two backups in the same second do not overwrite each other', () => {
     const local = path.join(dir, 'GuiaDoExilado.filter');
     fs.writeFileSync(local, 'one');
     store.backupLocal(local);
-    // Same second, a couple of milliseconds later (two Applies are never closer than that).
+    // Two Applies are never closer than a couple of milliseconds.
     for (const until = Date.now() + 2; Date.now() < until; );
     fs.writeFileSync(local, 'two');
     store.backupLocal(local);

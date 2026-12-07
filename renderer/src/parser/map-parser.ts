@@ -5,11 +5,8 @@ export interface MapModDef {
   id: string;
   type: MapModType;
   patterns: string[][];
-  /** Same lines in the Portuguese client text (waystone search with the game in Portuguese). */
   ptPatterns?: string[][];
-  /** Waystone property (rarity, pack...) instead of a modifier. */
   prop?: string;
-  /** Mod that no longer rolls on current waystones. */
   legacy?: boolean;
 }
 
@@ -19,7 +16,7 @@ export interface MapModHit {
   label: string;
   value: string;
   rank: number;
-  /** Farm interest: 0 none, 1 desirable, 2 priority. */
+  // 0 none, 1 desirable, 2 priority.
   interest?: number;
 }
 
@@ -31,7 +28,6 @@ export interface MapInfo {
   unknown: string[];
   corrupted: boolean;
   sanctified: boolean;
-  /** Highest rating among the modifiers (sets the border color). */
   danger: number;
 }
 
@@ -46,13 +42,12 @@ const SUMMARY: Record<string, string> = {
   'Revives Available': 'revives',
 };
 
-/** "21% increased Pack size" → "# increased pack size" */
 function normalizeModLine(line: string): string {
   return line
     .toLowerCase()
     .replace(/\((-?\d+(?:\.\d+)?)[-–](-?\d+(?:\.\d+)?)\)/g, '')
     .replace(/[+-]?\d+(?:\.\d+)?%?/g, '#')
-    // Translated text of a line with no number in the original ("chance to poison"): the "#%" of the English template is left over.
+    // A translated line with no number leaves the template's "#%" over.
     .replace(/#%/g, '#')
     .replace(/\s+/g, ' ')
     .trim();
@@ -67,10 +62,7 @@ function lineMatches(norm: string, pattern: string): boolean {
   return norm === p || (!p.includes('#') && norm.includes(p));
 }
 
-/**
- * Reads a waystone already parsed by the item-parser and recognizes the map modifiers.
- * ranks: rating of each ID (0–4); hidden: IDs the player chose to hide.
- */
+// ranks: rating of each ID (0-4); hidden: IDs the player chose to hide.
 export function parseMap(
   item: ParsedItem,
   defs: MapModDef[],
@@ -99,7 +91,6 @@ export function parseMap(
     let matched = false;
     for (const def of defs) {
       for (const pat of def.patterns) {
-        // Multi-line pattern: all parts must appear in the modifier.
         const idx = pat.map((part) => norms.findIndex((n) => lineMatches(n, part)));
         if (idx.some((i) => i < 0)) continue;
         const value = idx.map((i) => numbers(lines[i])[0] ?? '').filter(Boolean).join('/');

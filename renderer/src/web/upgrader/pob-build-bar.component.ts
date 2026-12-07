@@ -1,5 +1,3 @@
-// Active build bar of the Upgrader PoB2: shared by My builds, Compare item and Find upgrades, so the player always sees
-// which build is in use and whether damage is worked out for maps or bosses, and can switch build from any of them.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import type { PobContext } from '../background/models';
 import { PobService } from '../background/pob.service';
