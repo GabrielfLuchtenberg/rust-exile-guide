@@ -1,0 +1,32 @@
+Item Class: Boots
+Rarity: Rare
+Dusk Trail
+Runeforged Blacksteel Sabatons
+--------
+Quality: +20% (augmented)
+Armour: 147
+Evasion: 135
+Runic Ward: 292
+--------
+Requirements:
+Level: 80
+Str: 59
+Dex: 59
+--------
+Sockets: S S
+--------
+Item Level: 83
+--------
+{ Rune Modifier }
++1 allowed Suffix Modifier
+--------
+{ Fractured Prefix Modifier "Fleet" (Tier: 1) — Speed }
+35(35-35)% increased Movement Speed
+{ Prefix Modifier "Hero's" (Tier: 2) — Armour, Evasion }
+91(80-100)% increased Armour and Evasion
+{ Crafted Prefix Modifier "Vaal's" }
+28(24-30)% increased Runic Ward
+{ Suffix Modifier "of the Magma" (Tier: 2) — Elemental, Fire, Resistance }
++38(36-40)% to Fire Resistance
+{ Suffix Modifier "of Archaeology" (Tier: 1) — Drop }
+16(15-18)% increased Rarity of Items found
