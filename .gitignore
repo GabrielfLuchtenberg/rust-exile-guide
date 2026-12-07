@@ -63,3 +63,6 @@ docs/*
 !docs/PRIVACIDADE.md
 claude.md
 cloudflare/twitch-status/README.md
+
+# Cargo build output
+/target
