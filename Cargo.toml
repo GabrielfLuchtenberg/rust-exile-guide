@@ -5,10 +5,10 @@ edition = "2024"
 license = "MIT"
 
 [dependencies]
+eframe = { version = "0.34.3", default-features = false, features = ["default_fonts", "glow", "wayland", "x11", "accesskit"] }
 indexmap = { version = "2", features = ["serde"] }
 regex = "1"
 serde = { version = "1", features = ["derive"] }
 unicode-normalization = "0.1"
 
-[dev-dependencies]
 serde_json = { version = "1", features = ["float_roundtrip"] }
