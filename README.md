@@ -1,8 +1,11 @@
-# Guia do Exilado
+<p align="center"><img src=".github/imagens/banner.webp" alt="Guia do Exilado" width="820"></p>
 
-Ferramenta gratuita para quem joga **Path of Exile 2**, em português e inglês.
+<p align="center">Ferramenta gratuita para quem joga <b>Path of Exile 2</b>, em português e inglês.</p>
 
-**[Baixar a última versão](https://github.com/zahduk/guia-do-exilado/releases/latest)** · [Como usar (Wiki)](https://github.com/zahduk/guia-do-exilado/wiki) · [Discord](https://discord.gg/aby2dDHtgt) · [Apoie o projeto](#apoie-o-projeto)
+<p align="center"><b><a href="https://github.com/zahduk/guia-do-exilado/releases/latest">Baixar a última versão</a></b> · <a href="https://github.com/zahduk/guia-do-exilado/wiki">Como usar (Wiki)</a> · <a href="https://discord.gg/aby2dDHtgt">Discord</a> · <a href="#apoie-o-projeto">Apoie o projeto</a></p>
+
+<p align="center"><img src=".github/imagens/campanha.jpg" alt="Aba Campanha do Guia do Exilado" width="900"></p>
+
 
 > Na primeira vez, o Windows pode avisar "aplicativo não reconhecido". Clique em **Mais informações → Executar assim mesmo**. Isso acontece porque o aplicativo ainda não tem certificado de assinatura.
 
@@ -25,6 +28,19 @@ Ferramenta gratuita para quem joga **Path of Exile 2**, em português e inglês.
 - **Guias e Builds:** guias curtos e builds de criadores.
 - **Economia:** preços do poe.ninja.
 - **Ferramentas:** macros de chat (F3), esconderijo (F5), alarmes, notas e trocas.
+
+## Telas
+
+<table>
+  <tr>
+    <td width="50%"><img src=".github/imagens/price-check.jpg" alt="Price check (Ctrl+D)"><p align="center">Price check (Ctrl+D)</p></td>
+    <td width="50%"><img src=".github/imagens/upgrader.jpg" alt="Upgrader"><p align="center">Upgrader</p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src=".github/imagens/regex-mapas.jpg" alt="Regex de mapas"><p align="center">Regex de mapas</p></td>
+    <td width="50%"><img src=".github/imagens/guias.jpg" alt="Guias"><p align="center">Guias</p></td>
+  </tr>
+</table>
 
 ## FAQ
 
