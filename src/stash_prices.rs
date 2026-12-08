@@ -1,16 +1,16 @@
 mod layout;
 mod platform;
-mod prices;
 
 use std::{collections::HashSet, path::PathBuf, time::Duration};
 
 use eframe::egui::{self, Align2, Color32, FontId, Rect, Stroke, StrokeKind, Vec2, pos2, vec2};
 use serde::{Deserialize, Serialize};
 
+use crate::prices::{Currency, PriceLoader, Prices, Status};
+
 use self::{
     layout::{Layouts, Placed},
     platform::Platform,
-    prices::{Currency, PriceLoader, Prices, Status},
 };
 
 const COPPER: Color32 = Color32::from_rgb(226, 180, 127);
@@ -47,7 +47,6 @@ pub struct StashPrices {
     layouts: Layouts,
     settings: Settings,
     platform: Platform,
-    loader: PriceLoader,
     demo_prices: Prices,
     live_preview: bool,
     held: bool,
@@ -55,7 +54,7 @@ pub struct StashPrices {
 }
 
 impl StashPrices {
-    pub fn new(ctx: &egui::Context) -> Self {
+    pub fn new() -> Self {
         let layouts = Layouts::bundled();
         let mut settings: Settings = settings_path()
             .and_then(|path| std::fs::read(path).ok())
@@ -77,7 +76,6 @@ impl StashPrices {
             layouts,
             settings,
             platform: Platform::new(),
-            loader: PriceLoader::new(ctx.clone()),
             demo_prices,
             live_preview: false,
             held: false,
@@ -85,7 +83,7 @@ impl StashPrices {
         }
     }
 
-    pub fn overlay(&mut self, ctx: &egui::Context) {
+    pub fn overlay(&mut self, ctx: &egui::Context, loader: &mut PriceLoader) {
         if !self.settings.enabled {
             self.held = false;
             return;
@@ -116,7 +114,7 @@ impl StashPrices {
         self.mouse_down = frame.mouse_down;
 
         let tab = &self.layouts.tabs[&self.settings.tab];
-        let status = self.loader.prices(self.settings.league.trim(), &tab.types);
+        let status = loader.prices(self.settings.league.trim(), &tab.types);
         let scale = frame.scale.max(0.1);
         let bounds = Vec2::from(frame.size) / scale;
         ctx.show_viewport_immediate(
@@ -178,7 +176,7 @@ impl StashPrices {
         );
     }
 
-    pub fn ui(&mut self, ui: &mut egui::Ui) {
+    pub fn ui(&mut self, ui: &mut egui::Ui, loader: &mut PriceLoader) {
         ui.heading("Stash prices");
         ui.label(
             "Hold F7 with Path of Exile 2 focused to show prices over the selected special tab.",
@@ -284,7 +282,7 @@ impl StashPrices {
         let layout = placed(&self.layouts, &self.settings, 1080.0);
         if self.live_preview {
             let tab = &self.layouts.tabs[&self.settings.tab];
-            let status = self.loader.prices(self.settings.league.trim(), &tab.types);
+            let status = loader.prices(self.settings.league.trim(), &tab.types);
             let prices = match status {
                 Status::Ready(prices) => Some(prices),
                 _ => None,
@@ -324,6 +322,17 @@ impl StashPrices {
                 FontId::proportional(13.0),
                 COPPER,
             );
+        }
+    }
+
+    pub fn league(&self) -> &str {
+        &self.settings.league
+    }
+
+    pub fn set_league(&mut self, league: String) {
+        if league != self.settings.league {
+            self.settings.league = league;
+            self.save();
         }
     }
 

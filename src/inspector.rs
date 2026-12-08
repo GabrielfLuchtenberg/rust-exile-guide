@@ -1,3 +1,4 @@
+use crate::{economy::Economy, prices::PriceLoader};
 use eframe::egui::{self, Color32, FontId, RichText, TextFormat};
 use rust_exile_guide::{
     item_lang::{ItemLanguage, is_pt_item_text},
@@ -7,13 +8,24 @@ use rust_exile_guide::{
 const MUTED: Color32 = Color32::from_rgb(151, 164, 179);
 const BRASS: Color32 = Color32::from_rgb(220, 184, 116);
 
+#[derive(Default, PartialEq)]
+enum Page {
+    #[default]
+    Inspector,
+    StashPrices,
+    Economy,
+    Profit,
+}
+
 pub struct Inspector {
     language: Option<(ItemLanguage, Option<String>)>,
     input: String,
     item: Option<ParsedItem>,
     portuguese: bool,
     stash_prices: crate::stash_prices::StashPrices,
-    show_stash_prices: bool,
+    page: Page,
+    price_loader: PriceLoader,
+    economy: Economy,
 }
 
 impl Inspector {
@@ -33,8 +45,10 @@ impl Inspector {
             input: crate::SAMPLE.into(),
             item: None,
             portuguese: false,
-            stash_prices: crate::stash_prices::StashPrices::new(&cc.egui_ctx),
-            show_stash_prices: false,
+            stash_prices: crate::stash_prices::StashPrices::new(),
+            page: Page::default(),
+            price_loader: PriceLoader::new(cc.egui_ctx.clone()),
+            economy: Economy::default(),
         };
         app.parse();
         app
@@ -215,8 +229,8 @@ fn modifier_ui(ui: &mut egui::Ui, modifier: &ItemMod) {
 
 impl eframe::App for Inspector {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        self.stash_prices.overlay(ui.ctx());
-        if !self.show_stash_prices
+        self.stash_prices.overlay(ui.ctx(), &mut self.price_loader);
+        if self.page == Page::Inspector
             && ui.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter))
         {
             self.parse();
@@ -230,10 +244,12 @@ impl eframe::App for Inspector {
             .show_inside(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("EXILE").size(17.0).strong().color(BRASS));
-                    ui.selectable_value(&mut self.show_stash_prices, false, "Item Inspector");
-                    ui.selectable_value(&mut self.show_stash_prices, true, "Stash prices");
+                    ui.selectable_value(&mut self.page, Page::Inspector, "Item Inspector");
+                    ui.selectable_value(&mut self.page, Page::StashPrices, "Stash prices");
+                    ui.selectable_value(&mut self.page, Page::Economy, "Economy");
+                    ui.selectable_value(&mut self.page, Page::Profit, "Profit Calculator");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if !self.show_stash_prices
+                        if self.page == Page::Inspector
                             && ui
                                 .button("Inspect")
                                 .on_hover_text("Inspect item · Ctrl/Cmd+Enter")
@@ -251,9 +267,30 @@ impl eframe::App for Inspector {
                     .inner_margin(18),
             )
             .show_inside(ui, |ui| {
-                if self.show_stash_prices {
-                    self.stash_prices.ui(ui);
-                } else if ui.available_width() >= 660.0 {
+                match self.page {
+                    Page::StashPrices => {
+                        self.stash_prices.ui(ui, &mut self.price_loader);
+                        return;
+                    }
+                    Page::Economy => {
+                        let mut league = self.stash_prices.league().to_owned();
+                        egui::ScrollArea::both()
+                            .id_salt("economy-page")
+                            .show(ui, |ui| {
+                                self.economy.ui(ui, &mut self.price_loader, &mut league);
+                            });
+                        self.stash_prices.set_league(league);
+                        return;
+                    }
+                    Page::Profit => {
+                        ui.heading("Profit Calculator");
+                        ui.label("Coming soon");
+                        ui.label("Add up the value of what you farmed and compare strategies.");
+                        return;
+                    }
+                    Page::Inspector => {}
+                }
+                if ui.available_width() >= 660.0 {
                     ui.columns(2, |columns| {
                         self.input_panel(&mut columns[0]);
                         self.results_panel(&mut columns[1]);
