@@ -8,7 +8,9 @@ use std::{
 use eframe::egui;
 use rust_exile_guide::item_lang::{ItemLanguage, NameLists, TradeData};
 
+mod economy;
 mod inspector;
+mod prices;
 mod stash_prices;
 
 const SAMPLE: &str = include_str!("../assets/sample-item.txt");
