@@ -12,7 +12,7 @@ Use the [pinned upstream app](https://github.com/zahduk/guia-do-exilado/tree/6fd
 - [ ] **Path of Building 2 integration.** Discover and import builds, then evaluate item changes with the PoB2 calculation engine.
 - [ ] **Item comparison.** Show whether a copied item upgrades the active PoB2 build and explain the changes.
 - [ ] **Upgrader.** Search trade listings for upgrades to the active build and rank the results.
-- [ ] **Stash prices.** Show poe.ninja values over the corresponding stash slots.
+- [ ] **Stash prices.** Show poe.ninja values over the corresponding stash slots. The Rust app includes the 12 special tabs and a click-through F7 overlay. In-game verification and the upstream overlay tab picker are pending. The macOS overlay targets fullscreen and borderless fullscreen. Linux requires X11.
 - [ ] **Economy and profit.** Show poe.ninja prices and the profit calculations exposed in Tools.
 
 ## Campaign and guides

@@ -8,7 +8,12 @@ license = "MIT"
 eframe = { version = "0.34.3", default-features = false, features = ["default_fonts", "glow", "wayland", "x11", "accesskit"] }
 indexmap = { version = "2", features = ["serde"] }
 regex = "1"
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "json", "query", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 serde = { version = "1", features = ["derive"] }
 unicode-normalization = "0.1"
 
 serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = "0.13"
